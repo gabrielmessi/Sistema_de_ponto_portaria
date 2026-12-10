@@ -1,0 +1,2 @@
+-- Database migration is maintained in the administrative repository.
+-- See Sistema_de_ponto/supabase/migrations/20261210030000_three_face_templates_per_employee.sql
