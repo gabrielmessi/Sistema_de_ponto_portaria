@@ -2,37 +2,25 @@
 
 Aplicação pública independente do painel administrativo, conectada ao mesmo projeto Supabase.
 
-## Segurança e permissões
+## Funcionamento
+- O responsável entra com uma conta autorizada em `public.portaria_users`.
+- O terminal abre a câmera e procura um único rosto por vez.
+- A imagem é comparada aos modelos faciais cadastrados pelo administrador.
+- Quando a correspondência é clara, a entrada do dia é registrada automaticamente.
+- Se não houver cadastro, houver ambiguidade ou ocorrer falha, o responsável pode selecionar o colaborador e confirmar a identidade presencialmente.
+- Cada colaborador pode registrar uma entrada por dia. O painel administrativo acompanha os estados na aba **Verificação**.
+
+## Segurança
 - Não existe cadastro público.
-- O responsável precisa ter uma conta criada manualmente em **Supabase → Authentication → Users**.
-- A conta só entra se estiver ativa em `public.portaria_users`.
-- Portaria pode consultar colaboradores ativos e registrar a frequência do dia atual.
-- Não pode alterar ou excluir registros, editar colaboradores ou acessar relatórios administrativos.
-- Presenças exigem foto (JPG/PNG/WEBP, até 5 MB) e confirmação humana presencial. Não há reconhecimento facial.
-- Fotos ficam no bucket privado `attendance-proofs`.
+- A Portaria não pode cadastrar colaboradores, alterar horários ou acessar relatórios administrativos.
+- Modelos faciais são entregues somente à sessão autenticada e ativa da Portaria por uma RPC restrita.
+- Fotos de referência ficam em bucket privado e não são expostas ao terminal.
+- O reconhecimento não possui prova de vida. O responsável deve supervisionar e conferir exceções; fotos ou vídeos podem enganar sistemas sem liveness.
+- Dados faciais são dados pessoais sensíveis pela LGPD. O cadastro deve ocorrer após informação clara e consentimento documentado, com controle de acesso, retenção e exclusão.
 
-## Configuração do Supabase
+## Supabase
 Projeto: `hdecwcuzqlhdrkevwfia`.
-
-As migrations em `supabase/migrations` criam a autorização e as políticas de RLS/Storage. Elas já foram aplicadas no banco.
-
-Para autorizar um responsável:
-1. Crie o usuário em **Authentication → Users → Add user** (não habilite signup público).
-2. Copie o UUID.
-3. Execute no SQL Editor, substituindo os valores:
-
-```sql
-insert into public.portaria_users (user_id, full_name, active)
-values ('UUID_DO_USUARIO', 'NOME_DO_RESPONSAVEL', true);
-```
-
-Para bloquear o acesso sem apagar a conta:
-
-```sql
-update public.portaria_users set active = false where user_id = 'UUID_DO_USUARIO';
-```
-
-A tabela tem RLS: apenas administradores ativos do painel podem gerenciar autorizações; cada responsável só pode consultar o próprio perfil.
+A migration `20261210021000_portaria_face_recognition_punches.sql` cria os modelos, funções de consulta e registro e a tabela `attendance_punches`. O registro é restrito ao dia atual em `America/Sao_Paulo`.
 
 ## Publicação
-O site estático usa `index.html`, `style.css` e `script.js`. Publique a raiz em um host estático. A chave publishable no navegador é pública por definição; nunca adicione chave `service_role` ou secret ao front-end.
+Publique a raiz deste repositório em um host estático HTTPS. A câmera exige contexto seguro (HTTPS) e permissão do navegador. Nunca inclua chaves secretas ou `service_role` no front-end.
