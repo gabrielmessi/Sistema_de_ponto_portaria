@@ -8,10 +8,11 @@ const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{tim
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const LOCAL_DB_NAME="sistema-ponto-portaria";
-function openLocalDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(LOCAL_DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("snapshots"))d.createObjectStore("snapshots",{keyPath:"userId"});if(!d.objectStoreNames.contains("queue"))d.createObjectStore("queue",{keyPath:"id"});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function openLocalDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open(LOCAL_DB_NAME,2);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("snapshots"))d.createObjectStore("snapshots",{keyPath:"userId"});if(!d.objectStoreNames.contains("queue"))d.createObjectStore("queue",{keyPath:"id"});if(!d.objectStoreNames.contains("keys"))d.createObjectStore("keys",{keyPath:"id"});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function localRequest(store,mode,action,value){const d=await openLocalDb();return new Promise((resolve,reject)=>{const tx=d.transaction(store,mode),s=tx.objectStore(store),req=action==="get"?s.get(value):action==="getAll"?s.getAll():action==="put"?s.put(value):s.delete(value);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);tx.oncomplete=()=>d.close();tx.onerror=()=>reject(tx.error);});}
-const readSnapshot=userId=>localRequest("snapshots","readonly","get",userId);
-const saveSnapshot=value=>localRequest("snapshots","readwrite","put",value);
+async function getLocalEncryptionKey(){let row=await localRequest("keys","readonly","get","device");if(row?.key)return row.key;const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await localRequest("keys","readwrite","put",{id:"device",key});return key;}
+async function readSnapshot(userId){const row=await localRequest("snapshots","readonly","get",userId);if(!row)return null;const key=await getLocalEncryptionKey();const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(row.iv)},key,row.ciphertext);return JSON.parse(new TextDecoder().decode(clear));}
+async function saveSnapshot(value){const key=await getLocalEncryptionKey();const iv=crypto.getRandomValues(new Uint8Array(12));const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(value)));return localRequest("snapshots","readwrite","put",{userId:value.userId,iv:iv.buffer,ciphertext,savedAt:value.savedAt});}
 const getQueued=()=>localRequest("queue","readonly","getAll");
 const putQueued=value=>localRequest("queue","readwrite","put",value);
 const removeQueued=id=>localRequest("queue","readwrite","delete",id);
