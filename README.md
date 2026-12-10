@@ -32,7 +32,7 @@ Aplicação independente do painel administrativo, conectada ao mesmo projeto Su
 
 ## Supabase
 Projeto: hdecwcuzqlhdrkevwfia.
-A função gate_sync_offline_punches é criada pela migration 20261210180000_offline_portaria_sync.sql no repositório administrativo. A migration precisa ser aplicada no projeto Supabase antes de a sincronização offline funcionar.
+A função gate_sync_offline_punches está implantada no projeto Supabase hdecwcuzqlhdrkevwfia pela migration 20261210210339_offline_portaria_sync.sql, versionada no repositório administrativo.
 
 ## Publicação
 Publique a raiz deste repositório em um host estático HTTPS. A câmera exige contexto seguro (HTTPS) e permissão do navegador. Nunca inclua chaves secretas ou service_role no front-end.
