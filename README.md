@@ -1,26 +1,38 @@
-# Sistema de Ponto — Portaria
+# Sistema de Ponto - Portaria
 
-Aplicação pública independente do painel administrativo, conectada ao mesmo projeto Supabase.
+Aplicação independente do painel administrativo, conectada ao mesmo projeto Supabase.
 
 ## Funcionamento
-- O responsável entra com uma conta autorizada em `public.portaria_users`.
-- O terminal abre a câmera e procura um único rosto por vez.
-- A imagem é comparada aos modelos faciais cadastrados pelo administrador.
-- Quando a correspondência é clara, a entrada do dia é registrada automaticamente.
-- Se não houver cadastro, houver ambiguidade ou ocorrer falha, o responsável pode selecionar o colaborador e confirmar a identidade presencialmente.
-- Cada colaborador pode registrar uma entrada por dia. O painel administrativo acompanha os estados na aba **Verificação**.
+- O responsável entra com uma conta autorizada em public.portaria_users.
+- O terminal identifica um rosto por vez e compara com os três modelos faciais cadastrados.
+- Cada colaborador pode registrar quatro etapas em sequência: entrada, saída para almoço, retorno do almoço e saída do trabalho.
+- O terminal respeita o intervalo mínimo de uma hora entre marcações.
+- Se a identificação não for conclusiva, o responsável pode confirmar presencialmente a identidade.
+- A atividade é sincronizada com o painel administrativo em tempo real quando há conexão.
+
+## Modo offline
+- O terminal deve ser aberto e preparado pelo menos uma vez com internet e sessão autorizada.
+- O aplicativo e os modelos faciais são armazenados em cache pelo Service Worker.
+- Dados de colaboradores, modelos faciais e marcações recentes ficam em IndexedDB para permitir a operação durante uma queda de conexão.
+- O cache local é criptografado com AES-GCM e uma chave não exportável gerada pelo navegador.
+- Marcações offline entram em uma fila local com identificador único e horário capturado no dispositivo.
+- Ao recuperar a conexão, a Portaria envia a fila para a função gate_sync_offline_punches; registros já recebidos não são duplicados.
+- O indicador do terminal informa o estado da conexão e a quantidade de registros pendentes.
+- A fila permanece no dispositivo se a sincronização falhar.
+
+**Limitação importante:** enquanto estiver sem internet, o horário é obtido do relógio do dispositivo. Um navegador não consegue provar criptograficamente que esse relógio não foi alterado. Por isso, registros offline ficam identificados como offline no banco e precisam ser tratados com essa limitação em mente. Para uso como registro oficial de jornada, a política de contingência e a confiabilidade do relógio do terminal precisam ser validadas.
 
 ## Segurança
 - Não existe cadastro público.
 - A Portaria não pode cadastrar colaboradores, alterar horários ou acessar relatórios administrativos.
 - Modelos faciais são entregues somente à sessão autenticada e ativa da Portaria por uma RPC restrita.
 - Fotos de referência ficam em bucket privado e não são expostas ao terminal.
-- O reconhecimento não possui prova de vida. O responsável deve supervisionar e conferir exceções; fotos ou vídeos podem enganar sistemas sem liveness.
-- Dados faciais são dados pessoais sensíveis pela LGPD. O cadastro deve ocorrer após informação clara e consentimento documentado, com controle de acesso, retenção e exclusão.
+- O reconhecimento não possui prova de vida; o responsável deve supervisionar e conferir exceções.
+- O cache offline contém dados pessoais e biométricos no dispositivo. Use um terminal dedicado, com bloqueio de tela, conta de sistema restrita e acesso físico controlado. Limpar os dados do navegador apaga o cache local e a fila ainda não sincronizada.
 
 ## Supabase
-Projeto: `hdecwcuzqlhdrkevwfia`.
-A migration `20261210021000_portaria_face_recognition_punches.sql` cria os modelos, funções de consulta e registro e a tabela `attendance_punches`. O registro é restrito ao dia atual em `America/Sao_Paulo`.
+Projeto: hdecwcuzqlhdrkevwfia.
+A função gate_sync_offline_punches é criada pela migration 20261210180000_offline_portaria_sync.sql no repositório administrativo. A migration precisa ser aplicada no projeto Supabase antes de a sincronização offline funcionar.
 
 ## Publicação
-Publique a raiz deste repositório em um host estático HTTPS. A câmera exige contexto seguro (HTTPS) e permissão do navegador. Nunca inclua chaves secretas ou `service_role` no front-end.
+Publique a raiz deste repositório em um host estático HTTPS. A câmera exige contexto seguro (HTTPS) e permissão do navegador. Nunca inclua chaves secretas ou service_role no front-end.
