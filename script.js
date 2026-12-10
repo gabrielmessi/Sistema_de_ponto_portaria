@@ -22,7 +22,29 @@ async function updatePendingCount(){const q=await getQueued().catch(()=>[]);$("p
 function mergeQueueIntoPunches(queue){const byId=new Map(state.punches.map(p=>[p.id,p]));for(const q of queue)if(!byId.has(q.id))byId.set(q.id,{...q,local_pending:true});state.punches=[...byId.values()].sort((a,b)=>new Date(a.punched_at)-new Date(b.punched_at));}
 async function saveCurrentSnapshot(){if(!state.user)return;await saveSnapshot({userId:state.user.id,profile:state.profile,employees:state.employees,templates:state.templates,punches:state.punches.filter(p=>!p.local_pending),savedAt:new Date().toISOString()});}
 async function queueOfflinePunch(record){await putQueued({...record,offline_device_id:deviceId(),queued_at:new Date().toISOString(),blocked:false});mergeQueueIntoPunches([record]);await saveCurrentSnapshot();renderRecent();await updatePendingCount();}
-async function syncOfflineQueue(){if(!navigator.onLine||!state.user)return;const queue=(await getQueued()).filter(q=>!q.blocked);if(!queue.length){await updatePendingCount();return;}const {data,error}=await db.rpc("gate_sync_offline_punches",{p_punches:queue.map(({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id})=>({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id}))});if(error)throw error;const results=Array.isArray(data)?data:(data&&data.results||[]);for(const item of results){if(item.status==="synced"||item.status==="already_synced")await removeQueued(item.id);else{const current=queue.find(q=>q.id===item.id);if(current)await putQueued({...current,blocked:true,sync_error:item.message||"Conflito ao sincronizar"});}}await updatePendingCount();if(results.some(x=>x.status==="synced"))toast("Marcações offline sincronizadas.");if(results.some(x=>x.status==="conflict"||x.status==="rejected"))toast("Há marcações offline que precisam de conferência.",true);}
+async function syncOfflineQueue(){
+ if(!navigator.onLine||!state.user)return;
+ const queue=(await getQueued()).filter(q=>!q.blocked);
+ if(!queue.length){await updatePendingCount();return;}
+ let syncedAny=false,hasConflicts=false;
+ for(let offset=0;offset<queue.length;offset+=100){
+  const batch=queue.slice(offset,offset+100);
+  const {data,error}=await db.rpc("gate_sync_offline_punches",{p_punches:batch.map(({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id})=>({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id}))});
+  if(error)throw error;
+  const results=Array.isArray(data)?data:(data&&data.results||[]);
+  for(const item of results){
+   if(item.status==="synced"||item.status==="already_synced"){await removeQueued(item.id);syncedAny=true;}
+   else{
+    const current=batch.find(q=>q.id===item.id);
+    if(current)await putQueued({...current,blocked:true,sync_error:item.message||"Conflito ao sincronizar"});
+    if(item.status==="conflict"||item.status==="rejected")hasConflicts=true;
+   }
+  }
+ }
+ await updatePendingCount();
+ if(syncedAny)toast("Marcações offline sincronizadas.");
+ if(hasConflicts)toast("Há marcações offline que precisam de conferência.",true);
+}
 function message(text,error=false){$("scanStatus").textContent=text;$("scanStatus").classList.toggle("error",error)}
 function toast(text,error=false){const el=$("toast");el.textContent=text;el.className="toast show"+(error?" error":"");setTimeout(()=>el.className="toast",3800)}
 function busy(btn,on,label){btn.disabled=on;btn.textContent=on?"Aguarde…":label}
@@ -30,7 +52,54 @@ async function gateProfile(user){const {data,error}=await db.from("portaria_user
 async function login(ev){ev.preventDefault();const b=$("loginButton");busy(b,true);$("loginMessage").textContent="";try{const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim().toLowerCase(),password:$("password").value});if(error)throw error;const profile=await gateProfile(data.user);await start(data.user,profile)}catch(e){await db.auth.signOut().catch(()=>{});$("loginMessage").textContent=e.message||"Não foi possível entrar."}finally{busy(b,false,"Entrar →")}}
 async function start(user,profile,offline=false){state.user=user;state.profile=profile;state.offlineStart=offline;$("userEmail").textContent=profile.full_name||user.email;$("login").classList.add("hidden");$("app").classList.remove("hidden");$("dateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});updateNetworkStatus();await loadData();if(!offline&&navigator.onLine){subscribeRealtime();syncOfflineQueue().then(()=>loadData()).catch(e=>console.warn("Sincronização pendente:",e));}await startCamera()}
 async function logout(){stopCamera();if(state.channel)await db.removeChannel(state.channel);await db.auth.signOut();state.user=null;$("app").classList.add("hidden");$("login").classList.remove("hidden")}
-async function loadData(){if(!navigator.onLine){const cached=await readSnapshot(state.user.id);if(!cached)throw new Error("Este terminal ainda não possui dados offline. Conecte à internet e atualize os dados antes de usar sem conexão.");state.profile=cached.profile||state.profile;state.employees=cached.employees||[];state.templates=cached.templates||[];state.punches=cached.punches||[];mergeQueueIntoPunches(await getQueued());renderRecent();$("fallbackEmployee").innerHTML='<option value="">Selecione o colaborador</option>'+state.employees.map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join("");await updatePendingCount();message("Modo offline ativo. As marcações serão sincronizadas quando a conexão voltar.");return;}const [e,t,p]=await Promise.all([db.from("employees").select("id,full_name,status,admission_date,work_days").eq("status","active").order("full_name"),db.rpc("gate_face_templates"),db.from("attendance_punches").select("id,employee_id,work_date,punch_type,punched_at,match_method").gte("punched_at",new Date(Date.now()-86400000).toISOString()).order("punched_at",{ascending:false})]);for(const x of [e,t,p])if(x.error)throw x.error;state.employees=e.data||[];const byEmployee=new Map();for(const item of (t.data||[])){if(!byEmployee.has(item.employee_id))byEmployee.set(item.employee_id,[]);byEmployee.get(item.employee_id).push(item)}state.templates=[...byEmployee.values()].filter(items=>items.length===3).flat();state.punches=p.data||[];mergeQueueIntoPunches(await getQueued());renderRecent();$("fallbackEmployee").innerHTML='<option value="">Selecione o colaborador</option>'+state.employees.map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join("");await saveCurrentSnapshot();await updatePendingCount();if(!state.templates.length)message("Nenhuma foto facial cadastrada. Use a conferência presencial até concluir os cadastros.",true)}
+function applyCachedSnapshot(cached){
+ state.profile=cached.profile||state.profile;
+ state.employees=cached.employees||[];
+ state.templates=cached.templates||[];
+ state.punches=cached.punches||[];
+}
+async function loadData(){
+ if(!state.user)throw new Error("Sessão da Portaria não encontrada.");
+ const userId=state.user.id;
+ const useCached=async()=>{
+  const cached=await readSnapshot(userId);
+  if(!cached)throw new Error("Este terminal ainda não possui dados offline. Conecte à internet e atualize os dados antes de usar sem conexão.");
+  applyCachedSnapshot(cached);
+  mergeQueueIntoPunches(await getQueued());
+  renderRecent();
+  $("fallbackEmployee").innerHTML='<option value="">Selecione o colaborador</option>'+state.employees.map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join("");
+  await updatePendingCount();
+ };
+ if(!navigator.onLine){
+  await useCached();
+  message("Modo offline ativo. As marcações serão sincronizadas quando a conexão voltar.");
+  return;
+ }
+ try{
+  const [e,t,p]=await Promise.all([
+   db.from("employees").select("id,full_name,status,admission_date,work_days").eq("status","active").order("full_name"),
+   db.rpc("gate_face_templates"),
+   db.from("attendance_punches").select("id,employee_id,work_date,punch_type,punched_at,match_method").gte("punched_at",new Date(Date.now()-86400000).toISOString()).order("punched_at",{ascending:false})
+  ]);
+  for(const x of [e,t,p])if(x.error)throw x.error;
+  state.employees=e.data||[];
+  const byEmployee=new Map();
+  for(const item of (t.data||[])){if(!byEmployee.has(item.employee_id))byEmployee.set(item.employee_id,[]);byEmployee.get(item.employee_id).push(item);}
+  state.templates=[...byEmployee.values()].filter(items=>items.length===3).flat();
+  state.punches=p.data||[];
+  mergeQueueIntoPunches(await getQueued());
+  renderRecent();
+  $("fallbackEmployee").innerHTML='<option value="">Selecione o colaborador</option>'+state.employees.map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join("");
+  await saveCurrentSnapshot();
+  await updatePendingCount();
+  if(!state.templates.length)message("Nenhuma foto facial cadastrada. Use a conferência presencial até concluir os cadastros.",true);
+ }catch(error){
+  const networkFailure=!navigator.onLine||error?.name==="TypeError"||/failed to fetch|network|load failed|fetch failed|connection/i.test(error?.message||"");
+  if(!networkFailure)throw error;
+  await useCached();
+  message("Conexão instável. Usando os últimos dados protegidos deste terminal; os pontos serão sincronizados quando a internet voltar.",true);
+ }
+}
 const PUNCH_FLOW=[{type:"entry",label:"Entrada"},{type:"lunch_exit",label:"Saída para almoço"},{type:"lunch_return",label:"Volta do almoço"},{type:"work_exit",label:"Saída do trabalho"}];
 function nextPunch(employeeId){const done=state.punches.filter(p=>p.employee_id===employeeId&&p.work_date===today()).map(p=>p.punch_type);return PUNCH_FLOW.find((step,index)=>!done.includes(step.type)&&PUNCH_FLOW.slice(0,index).every(prev=>done.includes(prev.type)))||null}
 function punchCooldown(employeeId){const last=state.punches.filter(p=>p.employee_id===employeeId).sort((a,b)=>new Date(b.punched_at)-new Date(a.punched_at))[0];if(!last)return 0;return Math.max(0,3600000-(Date.now()-new Date(last.punched_at).getTime()))}
