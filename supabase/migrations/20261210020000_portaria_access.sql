@@ -63,3 +63,12 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('attendance-proofs','attendance-proofs',false,5242880,array['image/jpeg','image/png','image/webp'])
 on conflict(id) do update set public=false,file_size_limit=5242880,
 allowed_mime_types=array['image/jpeg','image/png','image/webp'];
+
+-- A trigger BEFORE INSERT verifica se a foto já existe em storage.objects.
+-- Esta política permite ao responsável visualizar apenas os uploads feitos por ele hoje.
+drop policy if exists attendance_proofs_gate_read_uploaded_today on storage.objects;
+create policy attendance_proofs_gate_read_uploaded_today on storage.objects
+for select to authenticated
+using (bucket_id='attendance-proofs' and (select private.is_active_gate())
+  and split_part(name,'/',1) ~* '^[0-9a-f-]{36}$'
+  and split_part(name,'/',2)=(timezone('America/Sao_Paulo',now()))::date::text);
