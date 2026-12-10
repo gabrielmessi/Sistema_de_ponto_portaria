@@ -24,7 +24,7 @@ async function saveCurrentSnapshot(){if(!state.user)return;await saveSnapshot({u
 async function queueOfflinePunch(record){await putQueued({...record,offline_device_id:deviceId(),queued_at:new Date().toISOString(),blocked:false});mergeQueueIntoPunches([record]);await saveCurrentSnapshot();renderRecent();await updatePendingCount();}
 async function syncOfflineQueue(){
  if(!navigator.onLine||!state.user)return;
- const queue=(await getQueued()).filter(q=>!q.blocked);
+ const storedQueue=await getQueued();for(const item of storedQueue){if(item.created_by&&item.created_by!==state.user.id&&!item.blocked)await putQueued({...item,blocked:true,sync_error:"A marcação pertence a outra sessão da Portaria."});}const queue=storedQueue.filter(q=>!q.blocked&&(!q.created_by||q.created_by===state.user.id));
  if(!queue.length){await updatePendingCount();return;}
  let syncedAny=false,hasConflicts=false;
  for(let offset=0;offset<queue.length;offset+=100){
