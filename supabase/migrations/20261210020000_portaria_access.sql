@@ -7,7 +7,7 @@ create table if not exists public.portaria_users (
 );
 alter table public.portaria_users enable row level security;
 revoke all on public.portaria_users from anon, authenticated;
-grant select on public.portaria_users to authenticated;
+grant select,insert,update,delete on public.portaria_users to authenticated;
 
 create or replace function private.is_active_gate()
 returns boolean language sql stable security definer set search_path=''
