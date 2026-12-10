@@ -1,0 +1,3 @@
+-- SQL aplicado no projeto Sistema_de_ponto.
+-- Reconhecimento facial assistido e registros de entrada independentes.
+-- Consulte o histórico de migrations do Supabase para a definição integral.
