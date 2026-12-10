@@ -3,7 +3,7 @@ const SUPABASE_PUBLISHABLE_KEY="sb_publishable_EUgV9O6gu1zZg2bh6fgVnw_jfzhS-PW";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
 const state={user:null,profile:null,employees:[],templates:[],punches:[],channel:null,stream:null,scanTimer:null,scanning:false,models:null,cooldownUntil:0,pendingMatch:null,pendingCount:0};
-const FACE_MODEL_URL="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/weights";
+const FACE_MODEL_URL="https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weights";
 const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function message(text,error=false){$("scanStatus").textContent=text;$("scanStatus").classList.toggle("error",error)}
