@@ -14,7 +14,7 @@ Aplicação pública independente do painel administrativo, conectada ao mesmo p
 ## Configuração do Supabase
 Projeto: `hdecwcuzqlhdrkevwfia`.
 
-A migration `supabase/migrations/20261210020000_portaria_access.sql` cria as autorizações e políticas de RLS/Storage. Ela já foi aplicada no banco.
+As migrations em `supabase/migrations` criam a autorização e as políticas de RLS/Storage. Elas já foram aplicadas no banco.
 
 Para autorizar um responsável:
 1. Crie o usuário em **Authentication → Users → Add user** (não habilite signup público).
@@ -32,7 +32,7 @@ Para bloquear o acesso sem apagar a conta:
 update public.portaria_users set active = false where user_id = 'UUID_DO_USUARIO';
 ```
 
-Somente administradores ativos do painel podem gerenciar `portaria_users`.
+A tabela tem RLS: apenas administradores ativos do painel podem gerenciar autorizações; cada responsável só pode consultar o próprio perfil.
 
 ## Publicação
 O site estático usa `index.html`, `style.css` e `script.js`. Publique a raiz em um host estático. A chave publishable no navegador é pública por definição; nunca adicione chave `service_role` ou secret ao front-end.
