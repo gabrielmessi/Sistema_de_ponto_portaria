@@ -20,3 +20,5 @@
 .fallback-panel .confirm input{width:18px;min-height:18px;flex:0 0 18px;margin:1px 0 0}
 .fallback-panel .confirm span{display:grid;gap:4px}.fallback-panel .confirm small{color:#a79bab;line-height:1.5}
 @media(max-width:700px){.camera-stage{min-height:260px}.camera-stage video{max-height:360px}.camera-controls{align-items:stretch;flex-direction:column}.camera-controls button{width:100%}.face-frame{width:145px;height:185px}}
+
+.network-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 0;color:#b8acbe;font-size:10px}.network-status{display:inline-flex;align-items:center;gap:8px}.network-status:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--green)}.network-status.offline:before{background:#e6ad70}.pending-count{color:#9e91a5}.pending-count.has-pending{color:#e6bd83;font-weight:700}
