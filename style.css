@@ -419,3 +419,81 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 @media(max-width:390px){
   .shell:has(#app:not(.hidden)){padding-right:10px!important;padding-left:10px!important}
 }
+
+
+/* ACESSIBILIDADE — contraste da tela de acesso da Portaria */
+#login .login-card{
+  background:#E1F2FA!important;
+  border:1px solid #4FB3DA!important;
+  color:#04202E!important;
+  box-shadow:0 20px 55px rgba(4,32,46,.16)!important;
+}
+#login .brand-mark{
+  background:#1786B4!important;
+  border:1px solid #0F5E83!important;
+  color:#FFFFFF!important;
+}
+#login .brand-mark svg path+path{stroke:#FFFFFF!important}
+#login .overline,
+#login .overline span{
+  color:#0A3C55!important;
+  opacity:1!important;
+}
+#login .login-card h1,
+#login .login-card h1 span{
+  color:#04202E!important;
+  opacity:1!important;
+}
+#login .sub{
+  color:#173F52!important;
+  opacity:1!important;
+}
+#login label{
+  color:#04202E!important;
+  opacity:1!important;
+  font-size:14px!important;
+  font-weight:700!important;
+}
+#login input{
+  background:#FFFFFF!important;
+  color:#04202E!important;
+  border:1px solid #527F93!important;
+  opacity:1!important;
+}
+#login input::placeholder{
+  color:#496777!important;
+  opacity:1!important;
+}
+#login input:focus{
+  border-color:#0F5E83!important;
+  outline:3px solid rgba(15,94,131,.24)!important;
+  outline-offset:1px!important;
+  box-shadow:none!important;
+}
+#login .primary{
+  background:#0A3C55!important;
+  border:2px solid #0A3C55!important;
+  color:#FFFFFF!important;
+  opacity:1!important;
+}
+#login .primary span{color:#FFFFFF!important}
+#login .message{
+  color:#9B1C1C!important;
+  opacity:1!important;
+}
+#login .secure{
+  color:#173F52!important;
+  opacity:1!important;
+  font-size:12px!important;
+}
+#login .secure i{background:#087A55!important}
+#login+footer{
+  color:#0A3C55!important;
+  opacity:1!important;
+  font-size:11px!important;
+}
+#login+footer span{color:#0A3C55!important}
+#login :focus-visible{
+  outline:3px solid #0F5E83!important;
+  outline-offset:3px!important;
+}
