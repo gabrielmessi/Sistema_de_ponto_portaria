@@ -258,3 +258,7 @@ html[data-theme="dark"] .theme-toggle{background:#E1F2FA;color:#04202E}
 @media(min-width:761px) and (max-width:1100px){.shell{width:calc(100% - 38px)}.layout{grid-template-columns:minmax(0,1.35fr) minmax(245px,.85fr);gap:15px}.panel{padding:19px}}
 @media(max-width:760px){.shell{width:calc(100% - 28px)}.welcome{padding:28px 0 21px}.welcome h1{font-size:clamp(29px,7vw,36px)}.layout{grid-template-columns:1fr;gap:13px}.panel{padding:17px}.theme-toggle{top:10px;right:12px;min-height:36px;padding:0 11px}.theme-toggle-label{display:none}}
 @media(max-width:390px){.shell{width:calc(100% - 22px)}.login-card{padding:24px 19px}.two{grid-template-columns:1fr}}
+
+/* Somente tema claro: controle de alternância removido */
+.theme-toggle{display:none!important}
+html[data-theme="dark"]{color-scheme:light}
