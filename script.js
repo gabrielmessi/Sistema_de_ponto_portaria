@@ -122,22 +122,5 @@ async function boot(){$("loginForm").addEventListener("submit",login);$("logout"
 document.addEventListener("DOMContentLoaded",()=>boot().catch(e=>{console.error(e);toast("Falha ao iniciar a Portaria.",true)}));
 
 /* Alternância de tema persistente: claro / escuro */
-function initThemeSwitch(){
- const key="sistema-ponto-theme",saved=localStorage.getItem(key);
- const initial=saved==="dark"||saved==="light"?saved:"light";
- document.documentElement.dataset.theme=initial;
- const btn=document.createElement("button");btn.type="button";btn.className="theme-toggle";btn.id="themeToggle";
- btn.setAttribute("aria-label","Alternar tema claro e escuro");
- btn.innerHTML='<span class="theme-toggle-icon" aria-hidden="true"></span><span class="theme-toggle-label"></span>';
- document.body.appendChild(btn);
- const paint=theme=>{
-  document.documentElement.dataset.theme=theme;
-  btn.querySelector(".theme-toggle-icon").innerHTML=theme==="dark"
-   ?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
-   :'<svg viewBox="0 0 24 24"><path d="M20.5 15.2A8.5 8.5 0 0 1 8.8 3.5 8.8 8.8 0 1 0 20.5 15.2Z"/></svg>';
-  btn.querySelector(".theme-toggle-label").textContent=theme==="dark"?"Tema claro":"Tema escuro";
-  btn.setAttribute("aria-pressed",String(theme==="dark"));localStorage.setItem(key,theme);
- };
- paint(initial);btn.addEventListener("click",()=>paint(document.documentElement.dataset.theme==="dark"?"light":"dark"));
-}
+function initThemeSwitch(){document.documentElement.dataset.theme="light";}
 document.addEventListener("DOMContentLoaded",initThemeSwitch);
