@@ -22,3 +22,32 @@
 @media(max-width:700px){.camera-stage{min-height:260px}.camera-stage video{max-height:360px}.camera-controls{align-items:stretch;flex-direction:column}.camera-controls button{width:100%}.face-frame{width:145px;height:185px}}
 
 .network-line{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 0;color:#b8acbe;font-size:10px}.network-status{display:inline-flex;align-items:center;gap:8px}.network-status:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--green)}.network-status.offline:before{background:#e6ad70}.pending-count{color:#9e91a5}.pending-count.has-pending{color:#e6bd83;font-weight:700}
+
+
+/* Paleta institucional: ciano escuro + azul escuro.
+   Fundo original da tela de login preservado. */
+:root{--panel:#0d2944;--panel2:#123653;--line:#24465f;--text:#eff8fb;--muted:#a9c0cc;--accent:#087987;--accent2:#62cbd1;--green:#43b7b5;--danger:#ed9b9b}
+.app{background:#071b31;color:var(--text);border-radius:0}
+.brand-mark{background:#08798722;border-color:#08798777;color:#75d8dc}.brand-mark svg path+path{stroke:#62cbd1}
+.overline,.step{color:#62cbd1}.overline span{color:#7396aa}
+.login-card h1 span,.welcome h1 span,footer span{color:#62cbd1}
+input,select,textarea{border-color:#24465f;background:#091f36;color:var(--text)}
+input:focus,select:focus,textarea:focus{border-color:#2aa5b0;box-shadow:0 0 0 3px #0879872b}
+.primary{background:linear-gradient(110deg,#087987,#123f65);color:#f4fcfd}.primary:hover{background:linear-gradient(110deg,#0a8793,#174d76)}
+.user-pill{color:#b6cbd5}.logout,.refresh{border-color:#24465f;background:#102d49;color:#d8edf2}
+.welcome-mark{border-color:#08798766;background:#0879871c;color:#79dce0}
+.panel{background:linear-gradient(145deg,#102d49,#0b223a);border-color:#24465f}
+.live{color:#65d0ce;border-color:#3da9aa66}.photo-card{border-color:#28516a;background:#0a2037}
+.camera-icon{border-color:#08798777;color:#62cbd1}
+.file-button{border-color:#238a98;background:#08798718;color:#b4edf0}
+.confirm{border-color:#28566b;background:#08798718}.confirm input{accent-color:#087987}
+.side-card{border-color:#24566e;background:linear-gradient(140deg,#123a58,#0d2944)}
+.side-icon{background:#0879872a;color:#70d8dc}
+.recent-item{background:#091f36}.tag{color:#68d0ce}
+.toast{border-color:#28566b;background:#102f4c;color:#eff8fb}
+.camera-stage{border-color:#24566e;background:radial-gradient(ellipse at center,#123f5b,#071727 72%)}
+.camera-overlay{background:linear-gradient(180deg,#071727aa,#07172740);color:#eaf8fb}
+.face-frame{border-color:#70d5dc99;box-shadow:0 0 0 999px #020d1822,0 0 36px #08798755}
+.face-frame i{border-color:#70d5dc}.scan-status{color:#b9d3df}
+.fallback-panel .confirm{border-color:#28566b;background:#08798718}
+.network-line{color:#b6cbd5}.pending-count{color:#9db7c5}
