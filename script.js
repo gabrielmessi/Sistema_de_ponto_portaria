@@ -120,3 +120,27 @@ async function registerPunch(employeeId,method,distance=null){const employee=sta
 async function confirmFallback(ev){ev.preventDefault();const employeeId=$("fallbackEmployee").value;if(!employeeId||!$("fallbackConfirm").checked)return;const b=$("fallbackSubmit");busy(b,true,"Confirmar e registrar ponto →");try{await registerPunch(employeeId,"manual_confirm",null)}catch(e){console.error(e);toast(e.message||"Não foi possível registrar o ponto.",true)}finally{busy(b,false,"Confirmar e registrar ponto →")}}
 async function boot(){$("loginForm").addEventListener("submit",login);$("logout").addEventListener("click",logout);$("refresh").addEventListener("click",async()=>{try{if(navigator.onLine)await syncOfflineQueue();await loadData();}catch(e){toast(e.message,true)}});$("enableCamera").addEventListener("click",startCamera);$("fallbackForm").addEventListener("submit",confirmFallback);$("cameraOverlayText").textContent="Aguardando câmera";updateNetworkStatus();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Cache offline indisponível:",e));window.addEventListener("online",async()=>{updateNetworkStatus();if(!state.user)return;try{await gateProfile(state.user);subscribeRealtime();await syncOfflineQueue();await loadData();}catch(e){console.warn("Reconexão pendente:",e);toast("Conexão voltou, mas a sessão precisa ser validada.",true);}});window.addEventListener("offline",updateNetworkStatus);const {data:{session}}=await db.auth.getSession();if(session){try{if(navigator.onLine)await start(session.user,await gateProfile(session.user));else{const cached=await readSnapshot(session.user.id);if(!cached)throw new Error("Conecte à internet uma vez para preparar este terminal para uso offline.");await start(session.user,cached.profile,true);}}catch(e){$("loginMessage").textContent=e.message||"Acesso não autorizado.";}}}
 document.addEventListener("DOMContentLoaded",()=>boot().catch(e=>{console.error(e);toast("Falha ao iniciar a Portaria.",true)}));
+
+/* Alternância de tema persistente: claro / escuro */
+function initThemeSwitch(){
+ const key="sistema-ponto-theme";
+ const saved=localStorage.getItem(key);
+ const initial=saved==="dark"||saved==="light"?saved:"light";
+ document.documentElement.dataset.theme=initial;
+ const btn=document.createElement("button");
+ btn.type="button";btn.className="theme-toggle";btn.id="themeToggle";
+ btn.setAttribute("aria-label","Alternar tema claro e escuro");
+ btn.setAttribute("title","Alternar tema claro / escuro");
+ btn.innerHTML='<span class="theme-toggle-icon" aria-hidden="true"></span><span class="theme-toggle-label"></span>';
+ document.body.appendChild(btn);
+ const paint=theme=>{
+  document.documentElement.dataset.theme=theme;
+  btn.querySelector(".theme-toggle-icon").textContent=theme==="dark"?"☀":"◐";
+  btn.querySelector(".theme-toggle-label").textContent=theme==="dark"?"Tema claro":"Tema escuro";
+  btn.setAttribute("aria-pressed",String(theme==="dark"));
+  localStorage.setItem(key,theme);
+ };
+ paint(initial);
+ btn.addEventListener("click",()=>paint(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+}
+document.addEventListener("DOMContentLoaded",initThemeSwitch);
