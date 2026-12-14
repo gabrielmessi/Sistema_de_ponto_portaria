@@ -312,3 +312,51 @@ input:focus,select:focus,textarea:focus{border-color:#1786B4;box-shadow:0 0 0 3p
 @media(max-width:760px){.shell{width:calc(100% - 26px)}.welcome{padding:25px 0 19px}.welcome h1{font-size:clamp(28px,7vw,35px)}.layout{grid-template-columns:1fr;gap:13px}.panel{padding:16px}.topbar{align-items:flex-start;gap:12px}.top-actions{gap:8px}.user-pill{max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 @media(max-width:390px){.shell{width:calc(100% - 20px)}.login-card{padding:23px 17px}.two{grid-template-columns:1fr}}
 .theme-toggle{display:none!important}
+
+
+/* HOTFIX ESTRUTURAL: terminal claro e adaptável */
+:root{color-scheme:light;--bg:#E1F2FA;--panel:#E1F2FA;--panel2:#E1F2FA;--line:#98D5EE;--text:#04202E;--muted:#0F5E83;--accent:#1786B4;--accent2:#4FB3DA}
+html{color-scheme:light}
+body:has(#app:not(.hidden)){background:#E1F2FA!important}
+.shell:has(#app:not(.hidden)){width:min(1280px,calc(100% - 56px));margin:0 auto}
+#app.app:not(.hidden){display:block!important;width:100%;min-height:100vh;background:#E1F2FA}
+#app .topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:76px;height:auto;padding:12px 0;border-bottom:1px solid #98D5EE}
+#app .brand,#app .brand b{color:#04202E}#app .brand small{color:#0F5E83}
+#app .brand-mark{background:#1786B4;color:#E1F2FA;border:0;border-radius:10px}
+#app .top-actions{display:flex;align-items:center;gap:9px}
+#app .user-pill{max-width:min(34vw,270px);color:#0F5E83}
+#app .logout,#app .refresh{min-height:38px;padding:8px 12px;border:1px solid #98D5EE;border-radius:9px;background:#E1F2FA;color:#0A3C55}
+#app .network-line{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:11px;color:#0F5E83}
+#app .network-status,#app .pending-count{padding:6px 10px;border:1px solid #98D5EE;border-radius:99px;background:#E1F2FA;color:#0F5E83}
+#app .welcome{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:32px 0 23px}
+#app .welcome .overline,#app .step{color:#1786B4;font-size:9px;font-weight:800;letter-spacing:1.2px}
+#app .welcome h1{color:#04202E;font-size:clamp(30px,3vw,41px);font-weight:800;letter-spacing:-1.1px}
+#app .welcome h1 span{color:#1786B4}#app .welcome p{max-width:640px;color:#0F5E83;font-size:13px;line-height:1.6}
+#app .welcome-mark{flex:0 0 72px;width:72px;height:72px;border:1px solid #98D5EE;border-radius:16px;background:#98D5EE;color:#04202E}
+#app .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.82fr);align-items:start;gap:17px}
+#app .main-column,#app .side-column{display:grid;min-width:0;gap:14px}
+#app .panel{min-width:0;padding:20px;border:1px solid #98D5EE;border-radius:13px;background:#E1F2FA;box-shadow:0 6px 20px #04202E0b}
+#app .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+#app .panel-head h2{color:#04202E;font-size:18px;font-weight:800}#app .panel-head p,#app .sub{color:#0F5E83;font-size:12px;line-height:1.55}
+#app .live{background:#98D5EE;color:#04202E;border:1px solid #4FB3DA;border-radius:99px;padding:6px 9px;font-size:9px;font-weight:800}
+#app label{color:#0F5E83;font-size:11px;font-weight:700}
+#app input:not([type=checkbox]),#app select,#app textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid #98D5EE;border-radius:9px;background:#E1F2FA;color:#04202E}
+#app input:focus,#app select:focus,#app textarea:focus{border-color:#1786B4;outline:0;box-shadow:0 0 0 3px #4FB3DA33}
+#app .primary{min-height:43px;padding:10px 14px;border:1px solid #1786B4;border-radius:9px;background:#0F5E83;color:#E1F2FA;font-weight:800}
+#app .camera-stage{min-height:310px;margin-top:15px;overflow:hidden;border:1px solid #0F5E83;border-radius:12px;background:radial-gradient(ellipse at center,#0F5E83,#04202E 78%)}
+#app .camera-stage video{display:block;width:100%;max-height:460px;aspect-ratio:4/3;object-fit:cover}
+#app .face-frame{border-color:#4FB3DA;box-shadow:0 0 0 999px #04202E7a,0 0 25px #4FB3DA44}
+#app .camera-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#app .scan-status{color:#0F5E83;font-size:12px}
+#app .side-card{padding:19px;border:1px solid #98D5EE;border-radius:13px;background:linear-gradient(145deg,#E1F2FA,#98D5EE);color:#04202E}
+#app .side-card h3{color:#04202E;font-size:14px}#app .side-card p{color:#0A3C55;font-size:11px;line-height:1.65}
+#app .side-icon,#app .camera-icon{background:#98D5EE;border:1px solid #4FB3DA;color:#04202E;border-radius:10px}
+#app .recent-item,#app .photo-card{background:#E1F2FA;border:1px solid #98D5EE;border-radius:9px;color:#04202E}
+#app .recent-item b{color:#04202E}#app .recent-item small,#app .privacy,#app .empty{color:#0F5E83}
+#app .confirm{background:#E1F2FA;border:1px solid #98D5EE;color:#04202E;border-radius:10px}
+#app .confirm b,#app .confirm small{color:#04202E}
+#app .file-button{background:#98D5EE;border:1px dashed #4FB3DA;color:#04202E;border-radius:9px}
+#app .toast{background:#0A3C55;color:#E1F2FA;border:1px solid #1786B4}
+@media(min-width:761px) and (max-width:1050px){.shell:has(#app:not(.hidden)){width:calc(100% - 36px)}#app .layout{grid-template-columns:1fr!important;gap:13px!important}#app .side-column{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#app .privacy{grid-column:1/-1}}
+@media(max-width:760px){.shell:has(#app:not(.hidden)){width:calc(100% - 26px)}#app .topbar{min-height:65px;gap:8px;padding:8px 0}#app .brand-mark{width:35px;height:35px}#app .brand b{font-size:12px}#app .brand small{font-size:9px}#app .top-actions{gap:6px}#app .user-pill{max-width:40vw;font-size:9px}#app .logout{padding:7px 9px}#app .network-line{justify-content:flex-start}#app .welcome{align-items:flex-start;padding:23px 0 17px}#app .welcome h1{font-size:clamp(27px,7vw,34px)}#app .welcome-mark{display:none}#app .layout{grid-template-columns:1fr!important;gap:11px!important}#app .side-column{grid-template-columns:1fr}#app .panel{padding:15px}#app .camera-stage{min-height:235px}#app .camera-controls{align-items:stretch;flex-direction:column}#app .camera-controls .primary{width:100%}}
+@media(max-width:390px){.shell:has(#app:not(.hidden)){width:calc(100% - 20px)}#app .user-pill{max-width:35vw}#app .panel{padding:13px}#app .camera-stage{min-height:215px}}
