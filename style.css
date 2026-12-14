@@ -360,3 +360,62 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 @media(min-width:761px) and (max-width:1050px){.shell:has(#app:not(.hidden)){width:calc(100% - 36px)}#app .layout{grid-template-columns:1fr!important;gap:13px!important}#app .side-column{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#app .privacy{grid-column:1/-1}}
 @media(max-width:760px){.shell:has(#app:not(.hidden)){width:calc(100% - 26px)}#app .topbar{min-height:65px;gap:8px;padding:8px 0}#app .brand-mark{width:35px;height:35px}#app .brand b{font-size:12px}#app .brand small{font-size:9px}#app .top-actions{gap:6px}#app .user-pill{max-width:40vw;font-size:9px}#app .logout{padding:7px 9px}#app .network-line{justify-content:flex-start}#app .welcome{align-items:flex-start;padding:23px 0 17px}#app .welcome h1{font-size:clamp(27px,7vw,34px)}#app .welcome-mark{display:none}#app .layout{grid-template-columns:1fr!important;gap:11px!important}#app .side-column{grid-template-columns:1fr}#app .panel{padding:15px}#app .camera-stage{min-height:235px}#app .camera-controls{align-items:stretch;flex-direction:column}#app .camera-controls .primary{width:100%}}
 @media(max-width:390px){.shell:has(#app:not(.hidden)){width:calc(100% - 20px)}#app .user-pill{max-width:35vw}#app .panel{padding:13px}#app .camera-stage{min-height:215px}}
+
+
+/* MOBILE EDGE FIX — a Portaria deve ocupar toda a largura do aparelho.
+   Remove as faixas laterais do shell somente quando o terminal está aberto. */
+@media(max-width:760px){
+  html,body{
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    overflow-x:hidden!important;
+  }
+  body:has(#app:not(.hidden)){
+    margin:0!important;
+    padding:0!important;
+    background:#E1F2FA!important;
+  }
+  .shell:has(#app:not(.hidden)){
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0 12px!important;
+    box-sizing:border-box!important;
+    background:#E1F2FA!important;
+  }
+  #app.app:not(.hidden){
+    display:block!important;
+    width:100%!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0!important;
+    padding:0 0 20px!important;
+    box-sizing:border-box!important;
+    border:0!important;
+    border-radius:0!important;
+    background:#E1F2FA!important;
+  }
+  #app .topbar,
+  #app .network-line,
+  #app .welcome,
+  #app .layout,
+  #app .app-footer{
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  #app .camera-panel,
+  #app .camera-stage{
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  #app .camera-stage video{
+    width:100%!important;
+    max-width:100%!important;
+  }
+}
+@media(max-width:390px){
+  .shell:has(#app:not(.hidden)){padding-right:10px!important;padding-left:10px!important}
+}
