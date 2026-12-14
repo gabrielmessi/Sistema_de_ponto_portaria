@@ -262,3 +262,53 @@ html[data-theme="dark"] .theme-toggle{background:#E1F2FA;color:#04202E}
 /* Somente tema claro: controle de alternância removido */
 .theme-toggle{display:none!important}
 html[data-theme="dark"]{color-scheme:light}
+
+/* ACABAMENTO FINAL — PORTARIA, tema claro */
+:root{--bg:#E1F2FA;--panel:#E1F2FA;--panel2:#E1F2FA;--line:#98D5EE;--text:#04202E;--muted:#0F5E83;--accent:#1786B4;color-scheme:light}
+html,body{color:#04202E}
+body.ponto-app-active{background:#E1F2FA!important}
+.shell{width:min(1280px,calc(100% - 56px))}
+.topbar{min-height:76px;border-bottom:1px solid #98D5EE}
+.brand,.brand b{color:#04202E}
+.brand small{color:#0F5E83}
+.brand-mark{background:#1786B4;color:#E1F2FA;border:0;border-radius:11px}
+.user-pill{color:#0F5E83}
+.logout,.refresh{background:#E1F2FA;color:#0F5E83;border:1px solid #98D5EE;border-radius:9px}
+.logout:hover,.refresh:hover{background:#98D5EE;color:#04202E}
+.network-line{color:#0F5E83}
+.network-status,.pending-count{background:#98D5EE;color:#04202E;border:1px solid #4FB3DA;border-radius:999px;padding:6px 10px}
+.welcome{padding:34px 0 25px}
+.welcome .overline,.step{color:#1786B4;font-size:9px;font-weight:800;letter-spacing:1.35px}
+.welcome h1{color:#04202E;font-size:clamp(31px,3vw,42px);font-weight:800;letter-spacing:-1.2px}
+.welcome h1 span{color:#1786B4}
+.welcome p{max-width:650px;color:#0F5E83;font-size:13px;line-height:1.65}
+.welcome-mark{background:#98D5EE;border:1px solid #4FB3DA;border-radius:17px;color:#04202E}
+.layout{grid-template-columns:minmax(0,1.55fr) minmax(280px,.82fr);gap:19px}
+.panel{background:#E1F2FA;border:1px solid #98D5EE;border-radius:15px;padding:22px;box-shadow:0 8px 24px rgba(4,32,46,.07)}
+.panel-head h2{color:#04202E;font-size:18px;font-weight:800;letter-spacing:-.4px}
+.panel-head p,.sub{color:#0F5E83;font-size:12px;line-height:1.55}
+.live{background:#98D5EE;color:#04202E;border:1px solid #4FB3DA;border-radius:999px;padding:6px 10px;font-size:9px;font-weight:850}
+label{color:#0F5E83;font-size:11px;font-weight:700}
+input,select,textarea{background:#E1F2FA;color:#04202E;border:1px solid #98D5EE;border-radius:9px;min-height:43px}
+input::placeholder,textarea::placeholder{color:#0F5E83;opacity:.72}
+input:focus,select:focus,textarea:focus{border-color:#1786B4;box-shadow:0 0 0 3px rgba(79,179,218,.2)}
+.primary{background:linear-gradient(110deg,#0F5E83,#1786B4);color:#E1F2FA;border:1px solid #1786B4;border-radius:9px;font-weight:800}
+.primary:hover{background:#4FB3DA;color:#04202E}
+.file-button,.confirm{background:#98D5EE;color:#04202E;border:1px solid #4FB3DA;border-radius:10px}
+.confirm b,.confirm small{color:#04202E}
+.camera-panel{padding:22px}
+.camera-stage{background:radial-gradient(ellipse at center,#0F5E83 0%,#04202E 78%);border:1px solid #1786B4;border-radius:14px;overflow:hidden}
+.face-frame{border-color:#4FB3DA;box-shadow:0 0 0 999px rgba(4,32,46,.52),0 0 28px rgba(79,179,218,.28)}
+.scan-status{color:#0F5E83}
+.side-card{background:linear-gradient(145deg,#E1F2FA,#98D5EE);color:#04202E;border:1px solid #98D5EE;border-radius:15px;padding:21px;box-shadow:0 8px 22px rgba(4,32,46,.06)}
+.side-card h3,.side-card p{color:#04202E}
+.side-icon,.camera-icon{background:#98D5EE;color:#04202E;border:1px solid #4FB3DA;border-radius:11px}
+.photo-card,.recent-item{background:#E1F2FA;color:#04202E;border:1px solid #98D5EE;border-radius:10px}
+.recent-item b{color:#04202E}
+.recent-item small,.privacy{color:#0F5E83}
+.empty{color:#0F5E83}
+.toast{background:#0A3C55;color:#E1F2FA;border:1px solid #1786B4;border-radius:10px}
+@media(min-width:761px) and (max-width:1100px){.shell{width:calc(100% - 38px)}.layout{grid-template-columns:minmax(0,1.35fr) minmax(245px,.85fr);gap:15px}.panel{padding:19px}}
+@media(max-width:760px){.shell{width:calc(100% - 26px)}.welcome{padding:25px 0 19px}.welcome h1{font-size:clamp(28px,7vw,35px)}.layout{grid-template-columns:1fr;gap:13px}.panel{padding:16px}.topbar{align-items:flex-start;gap:12px}.top-actions{gap:8px}.user-pill{max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media(max-width:390px){.shell{width:calc(100% - 20px)}.login-card{padding:23px 17px}.two{grid-template-columns:1fr}}
+.theme-toggle{display:none!important}
