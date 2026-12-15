@@ -13,8 +13,29 @@ async function localRequest(store,mode,action,value){const d=await openLocalDb()
 async function getLocalEncryptionKey(){let row=await localRequest("keys","readonly","get","device");if(row?.key)return row.key;const key=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await localRequest("keys","readwrite","put",{id:"device",key});return key;}
 async function readSnapshot(userId){const row=await localRequest("snapshots","readonly","get",userId);if(!row)return null;const key=await getLocalEncryptionKey();const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(row.iv)},key,row.ciphertext);return JSON.parse(new TextDecoder().decode(clear));}
 async function saveSnapshot(value){const key=await getLocalEncryptionKey();const iv=crypto.getRandomValues(new Uint8Array(12));const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(value)));return localRequest("snapshots","readwrite","put",{userId:value.userId,iv:iv.buffer,ciphertext,savedAt:value.savedAt});}
-const getQueued=()=>localRequest("queue","readonly","getAll");
-const putQueued=value=>localRequest("queue","readwrite","put",value);
+const getQueued=async()=>{
+ const rows=await localRequest("queue","readonly","getAll");
+ const key=await getLocalEncryptionKey();
+ const result=[];
+ for(const row of rows){
+  if(row?.ciphertext&&row?.iv){
+   try{
+    const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(row.iv)},key,row.ciphertext);
+    result.push(JSON.parse(new TextDecoder().decode(clear)));
+   }catch(error){console.error("Não foi possível descriptografar uma marcação offline:",error);}
+  }else if(row?.id&&row?.employee_id){
+   result.push(row);
+   await putQueued(row);
+  }
+ }
+ return result;
+};
+const putQueued=async value=>{
+ const key=await getLocalEncryptionKey();
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const ciphertext=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(value)));
+ return localRequest("queue","readwrite","put",{id:value.id,iv:Array.from(iv),ciphertext});
+};
 const removeQueued=id=>localRequest("queue","readwrite","delete",id);
 function deviceId(){let id=localStorage.getItem("ponto-portaria-device-id");if(!id){id=crypto.randomUUID();localStorage.setItem("ponto-portaria-device-id",id);}return id;}
 function updateNetworkStatus(){const online=navigator.onLine;$("networkStatus").textContent=online?"Conectado":"Sem internet · modo offline";$("networkStatus").classList.toggle("offline",!online);}
