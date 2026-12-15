@@ -98,20 +98,22 @@ function renderDeviceLocation(messageText){
 async function useDeviceLocation(){
  const button=$("useDeviceLocation");button.disabled=true;$("locationButtonLabel").textContent="Identificando…";
  try{
-  const previous=state.location,found=await getDeviceLocation();state.location=found;
-  localStorage.setItem("ponto-portaria-location",JSON.stringify(found));
+  const previous=state.location,found=await getDeviceLocation();
   const changed=previous?.city&&found.city&&(previous.city!==found.city||previous.uf!==found.uf);
-  renderDeviceLocation(changed?"Mudança de município detectada. A nova localidade será usada nas próximas marcações.":"Localização atualizada. As próximas marcações guardarão esta localidade.");
+  if(changed&&!confirm("O dispositivo mudou de município: "+previous.city+"/"+(previous.uf||"")+" → "+found.city+"/"+(found.uf||"")+". Usar a nova localidade nas próximas marcações?")){renderDeviceLocation("A localidade anterior foi mantida. Atualize novamente quando desejar.");return;}
+  state.location=found;localStorage.setItem("ponto-portaria-location",JSON.stringify(found));
+  renderDeviceLocation(changed?"Nova localidade confirmada e atualizada.":"Localização atualizada. As próximas marcações guardarão esta localidade.");
   toast("Localização do terminal atualizada.");
  }catch(error){renderDeviceLocation(error.message||"Não foi possível obter a localização. Você pode tentar novamente; as marcações continuam disponíveis.");toast(error.message||"Falha ao identificar a localização.",true);}
  finally{button.disabled=false;}
 }
+async function refreshLocationOnLogin(){try{if(navigator.permissions?.query){const permission=await navigator.permissions.query({name:"geolocation"});if(permission.state==="granted")await useDeviceLocation();}}catch(error){console.warn("Atualização automática da localização indisponível:",error);}}
 function message(text,error=false){$("scanStatus").textContent=text;$("scanStatus").classList.toggle("error",error)}
 function toast(text,error=false){const el=$("toast");el.textContent=text;el.className="toast show"+(error?" error":"");setTimeout(()=>el.className="toast",3800)}
 function busy(btn,on,label){btn.disabled=on;btn.textContent=on?"Aguarde…":label}
 async function gateProfile(user){const {data,error}=await db.from("portaria_users").select("user_id,full_name,active").eq("user_id",user.id).eq("active",true).maybeSingle();if(error)throw error;if(!data)throw new Error("Este usuário não tem autorização para acessar a Portaria.");return data}
 async function login(ev){ev.preventDefault();const b=$("loginButton");busy(b,true);$("loginMessage").textContent="";try{const email=$("email").value.trim().toLowerCase();if(email==="gabrielmessicabral@gmail.com")throw new Error("Este e-mail só pode acessar o Admin.");const {data,error}=await db.auth.signInWithPassword({email,password:$("password").value});if(error)throw error;const profile=await gateProfile(data.user);await start(data.user,profile)}catch(e){await db.auth.signOut().catch(()=>{});$("loginMessage").textContent=e.message||"Não foi possível entrar."}finally{busy(b,false,"Entrar →")}}
-async function start(user,profile,offline=false){document.body.classList.add("ponto-app-active");state.user=user;state.profile=profile;state.offlineStart=offline;$("userEmail").textContent=profile.full_name||user.email;restoreDeviceLocation();$("login").classList.add("hidden");$("app").classList.remove("hidden");$("dateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});updateNetworkStatus();await loadData();if(!offline&&navigator.onLine){subscribeRealtime();syncOfflineQueue().then(()=>loadData()).catch(e=>console.warn("Sincronização pendente:",e));}await startCamera()}
+async function start(user,profile,offline=false){document.body.classList.add("ponto-app-active");state.user=user;state.profile=profile;state.offlineStart=offline;$("userEmail").textContent=profile.full_name||user.email;restoreDeviceLocation();refreshLocationOnLogin();$("login").classList.add("hidden");$("app").classList.remove("hidden");$("dateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});updateNetworkStatus();await loadData();if(!offline&&navigator.onLine){subscribeRealtime();syncOfflineQueue().then(()=>loadData()).catch(e=>console.warn("Sincronização pendente:",e));}await startCamera()}
 async function logout(){document.body.classList.remove("ponto-app-active");stopCamera();if(state.channel)await db.removeChannel(state.channel);await db.auth.signOut();state.user=null;$("app").classList.add("hidden");$("login").classList.remove("hidden")}
 function applyCachedSnapshot(cached){
  state.profile=cached.profile||state.profile;
