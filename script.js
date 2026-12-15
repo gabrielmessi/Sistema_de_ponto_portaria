@@ -2,7 +2,7 @@ const SUPABASE_URL="https://hdecwcuzqlhdrkevwfia.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_EUgV9O6gu1zZg2bh6fgVnw_jfzhS-PW";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 const $=id=>document.getElementById(id);
-const state={user:null,profile:null,employees:[],templates:[],punches:[],channel:null,stream:null,scanTimer:null,scanning:false,models:null,cooldownUntil:0,pendingMatch:null,pendingCount:0,awaitingFaceClear:false,faceClearFrames:0,offlineStart:false,location:null};
+const state={user:null,profile:null,employees:[],templates:[],punches:[],channel:null,stream:null,scanTimer:null,scanning:false,models:null,cooldownUntil:0,pendingMatch:null,pendingCount:0,awaitingFaceClear:false,faceClearFrames:0,offlineStart:false,location:null,locationReady:false};
 const FACE_MODEL_URL="https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weights";
 const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -68,52 +68,80 @@ async function syncOfflineQueue(){
 }
 async function getDeviceLocation(){
  if(!navigator.geolocation)throw new Error("Este dispositivo não oferece geolocalização.");
- const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:60000}));
+ const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
  const latitude=position.coords.latitude,longitude=position.coords.longitude,accuracy=position.coords.accuracy;
  let city="",uf="",ibge="";
  if(navigator.onLine){
-  const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude)+"&zoom=10&addressdetails=1",{headers:{Accept:"application/json"}});
+  const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude)+"&zoom=10&addressdetails=1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw new Error("Não foi possível identificar o município neste momento.");
   const data=await response.json(),address=data.address||{};
   city=address.city||address.town||address.municipality||address.village||address.county||"";
   uf=address["ISO3166-2-lvl4"]?.split("-").pop()||address.state_code||"";
-  if(!uf&&address.state){const states={"Minas Gerais":"MG"};uf=states[address.state]||"";}
-  if(city&&uf){
-   const ibgeResponse=await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome="+encodeURIComponent(city));
-   if(ibgeResponse.ok){const cities=await ibgeResponse.json(),match=cities.find(item=>item.microrregiao?.mesorregiao?.UF?.sigla===uf||item["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla===uf||item.microrregiao?.mesorregiao?.UF?.sigla===uf);if(match)ibge=String(match.id);}
+  if(!uf&&address.state){
+   const states={"Acre":"AC","Alagoas":"AL","Amapá":"AP","Amazonas":"AM","Bahia":"BA","Ceará":"CE","Distrito Federal":"DF","Espírito Santo":"ES","Goiás":"GO","Maranhão":"MA","Mato Grosso":"MT","Mato Grosso do Sul":"MS","Minas Gerais":"MG","Pará":"PA","Paraíba":"PB","Paraná":"PR","Pernambuco":"PE","Piauí":"PI","Rio de Janeiro":"RJ","Rio Grande do Norte":"RN","Rio Grande do Sul":"RS","Rondônia":"RO","Roraima":"RR","Santa Catarina":"SC","São Paulo":"SP","Sergipe":"SE","Tocantins":"TO"};
+   uf=states[address.state]||"";
   }
+  if(city&&uf){
+   const ibgeResponse=await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome="+encodeURIComponent(city),{signal:AbortSignal.timeout(12000)});
+   if(!ibgeResponse.ok)throw new Error("Não foi possível confirmar o município no IBGE.");
+   const cities=await ibgeResponse.json();
+   const match=cities.find(item=>item.nome?.toLocaleLowerCase("pt-BR")===city.toLocaleLowerCase("pt-BR")&&(item.microrregiao?.mesorregiao?.UF?.sigla===uf||item["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla===uf));
+   if(match)ibge=String(match.id).padStart(7,"0");
+  }
+ }else{
+  const saved=JSON.parse(localStorage.getItem("ponto-portaria-location")||"null");
+  if(saved?.city&&saved?.uf&&saved?.ibge&&Number.isFinite(saved.latitude)&&Number.isFinite(saved.longitude)){
+   const rad=x=>x*Math.PI/180,dLat=rad(latitude-saved.latitude),dLon=rad(longitude-saved.longitude);
+   const a=Math.sin(dLat/2)**2+Math.cos(rad(saved.latitude))*Math.cos(rad(latitude))*Math.sin(dLon/2)**2;
+   const distance=6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+   if(distance<=1500){city=saved.city;uf=saved.uf;ibge=saved.ibge;}
+   else throw new Error("Sem internet e o dispositivo parece estar em outro local. Conecte-se para confirmar o novo município.");
+  }else throw new Error("Conecte-se à internet para identificar e validar o município deste terminal.");
  }
+ if(!city||!uf||!ibge)throw new Error("Não foi possível validar município, UF e código IBGE. A marcação ficará bloqueada até a localização ser confirmada.");
  return {latitude,longitude,accuracy,city,uf,ibge,capturedAt:new Date().toISOString()};
 }
 function restoreDeviceLocation(){
- try{const saved=JSON.parse(localStorage.getItem("ponto-portaria-location")||"null");if(saved){state.location=saved;renderDeviceLocation("Última localidade identificada neste dispositivo. Atualize se o terminal mudou de lugar.");}}catch(e){console.warn("Localidade local indisponível:",e);}
+ state.locationReady=false;
+ try{const saved=JSON.parse(localStorage.getItem("ponto-portaria-location")||"null");if(saved){state.location=saved;renderDeviceLocation("Última localidade conhecida. Confirme novamente a localização antes de qualquer marcação.");}}catch(e){console.warn("Localidade local indisponível:",e);}
 }
 function renderDeviceLocation(messageText){
  const el=$("locationStatus"),btn=$("locationButtonLabel");
- if(state.location?.city){el.textContent=state.location.city+(state.location.uf?"/"+state.location.uf:"")+(state.location.ibge?" · Código IBGE "+state.location.ibge:" · código IBGE ainda não identificado")+". "+(messageText||"Localidade identificada.");}
- else if(state.location?.latitude){el.textContent="Coordenadas registradas; município ainda não identificado. "+(messageText||"");}
+ if(state.location?.city){el.textContent=state.location.city+"/"+(state.location.uf||"")+(state.location.ibge?" · Código IBGE "+state.location.ibge:"")+" · "+(messageText||"Localidade identificada.");}
  else el.textContent=messageText||"Aguardando identificação da localidade.";
- btn.textContent=state.location?"Atualizar localização do dispositivo":"Usar localização do dispositivo";
+ btn.textContent=state.locationReady?"Atualizar localização do dispositivo":"Usar localização do dispositivo";
 }
 async function useDeviceLocation(){
  const button=$("useDeviceLocation");button.disabled=true;$("locationButtonLabel").textContent="Identificando…";
  try{
   const previous=state.location,found=await getDeviceLocation();
-  const changed=previous?.city&&found.city&&(previous.city!==found.city||previous.uf!==found.uf);
-  if(changed&&!confirm("O dispositivo mudou de município: "+previous.city+"/"+(previous.uf||"")+" → "+found.city+"/"+(found.uf||"")+". Usar a nova localidade nas próximas marcações?")){renderDeviceLocation("A localidade anterior foi mantida. Atualize novamente quando desejar.");return;}
-  state.location=found;localStorage.setItem("ponto-portaria-location",JSON.stringify(found));
-  renderDeviceLocation(changed?"Nova localidade confirmada e atualizada.":"Localização atualizada. As próximas marcações guardarão esta localidade.");
-  toast("Localização do terminal atualizada.");
- }catch(error){renderDeviceLocation(error.message||"Não foi possível obter a localização. Você pode tentar novamente; as marcações continuam disponíveis.");toast(error.message||"Falha ao identificar a localização.",true);}
- finally{button.disabled=false;}
+  const changed=previous?.city&&(previous.city!==found.city||previous.uf!==found.uf);
+  if(changed&&!confirm("O dispositivo mudou de município: "+previous.city+"/"+(previous.uf||"")+" → "+found.city+"/"+(found.uf||"")+". Usar a nova localidade nas próximas marcações?")){
+   state.locationReady=false;renderDeviceLocation("Mudança não confirmada. Nenhuma marcação será liberada.");throw new Error("Confirme a nova localidade para continuar.");
+  }
+  state.location=found;state.locationReady=true;localStorage.setItem("ponto-portaria-location",JSON.stringify(found));
+  renderDeviceLocation("Localização confirmada. Município, UF, IBGE e coordenadas serão gravados em cada marcação.");
+  toast("Localização obrigatória confirmada.");return found;
+ }catch(error){
+  state.locationReady=false;renderDeviceLocation(error.message||"Localização obrigatória não confirmada.");
+  toast(error.message||"Falha ao identificar a localização.",true);throw error;
+ }finally{button.disabled=false;}
 }
-async function refreshLocationOnLogin(){try{if(navigator.permissions?.query){const permission=await navigator.permissions.query({name:"geolocation"});if(permission.state==="granted")await useDeviceLocation();}}catch(error){console.warn("Atualização automática da localização indisponível:",error);}}
 function message(text,error=false){$("scanStatus").textContent=text;$("scanStatus").classList.toggle("error",error)}
 function toast(text,error=false){const el=$("toast");el.textContent=text;el.className="toast show"+(error?" error":"");setTimeout(()=>el.className="toast",3800)}
 function busy(btn,on,label){btn.disabled=on;btn.textContent=on?"Aguarde…":label}
 async function gateProfile(user){const {data,error}=await db.from("portaria_users").select("user_id,full_name,active").eq("user_id",user.id).eq("active",true).maybeSingle();if(error)throw error;if(!data)throw new Error("Este usuário não tem autorização para acessar a Portaria.");return data}
 async function login(ev){ev.preventDefault();const b=$("loginButton");busy(b,true);$("loginMessage").textContent="";try{const email=$("email").value.trim().toLowerCase();if(email==="gabrielmessicabral@gmail.com")throw new Error("Este e-mail só pode acessar o Admin.");const {data,error}=await db.auth.signInWithPassword({email,password:$("password").value});if(error)throw error;const profile=await gateProfile(data.user);await start(data.user,profile)}catch(e){await db.auth.signOut().catch(()=>{});$("loginMessage").textContent=e.message||"Não foi possível entrar."}finally{busy(b,false,"Entrar →")}}
-async function start(user,profile,offline=false){document.body.classList.add("ponto-app-active");state.user=user;state.profile=profile;state.offlineStart=offline;$("userEmail").textContent=profile.full_name||user.email;restoreDeviceLocation();refreshLocationOnLogin();$("login").classList.add("hidden");$("app").classList.remove("hidden");$("dateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});updateNetworkStatus();await loadData();if(!offline&&navigator.onLine){subscribeRealtime();syncOfflineQueue().then(()=>loadData()).catch(e=>console.warn("Sincronização pendente:",e));}await startCamera()}
+async function start(user,profile,offline=false){
+ document.body.classList.add("ponto-app-active");state.user=user;state.profile=profile;state.offlineStart=offline;
+ $("userEmail").textContent=profile.full_name||user.email;restoreDeviceLocation();
+ $("login").classList.add("hidden");$("app").classList.remove("hidden");
+ $("dateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+ updateNetworkStatus();await loadData();
+ if(!offline&&navigator.onLine){subscribeRealtime();syncOfflineQueue().then(()=>loadData()).catch(e=>console.warn("Sincronização pendente:",e));}
+ message("Localização obrigatória: confirme o local do dispositivo antes de iniciar as marcações.",true);
+ $("cameraOverlayText").textContent="Aguardando localização obrigatória";$("cameraOverlay").classList.remove("hidden");
+}
 async function logout(){document.body.classList.remove("ponto-app-active");stopCamera();if(state.channel)await db.removeChannel(state.channel);await db.auth.signOut();state.user=null;$("app").classList.add("hidden");$("login").classList.remove("hidden")}
 function applyCachedSnapshot(cached){
  state.profile=cached.profile||state.profile;
@@ -170,7 +198,7 @@ function waitLabel(ms){const seconds=Math.ceil(ms/1000);return Math.floor(second
 function renderRecent(){$("recentList").innerHTML=state.punches.filter(p=>p.work_date===today()||p.local_pending).slice().sort((a,b)=>new Date(b.punched_at)-new Date(a.punched_at)).map(p=>{const e=state.employees.find(x=>x.id===p.employee_id),step=PUNCH_FLOW.find(x=>x.type===p.punch_type),dateLabel=p.work_date!==today()?new Date(p.punched_at).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})+" · ":"";return '<div class="recent-item"><div><b>'+esc(e?.full_name||"Colaborador")+'</b><small>'+dateLabel+new Date(p.punched_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"})+(p.local_pending?(p.blocked?" · pendente: "+esc(p.sync_error||"conferência"):" · aguardando sincronização"):"")+'</small></div><span class="tag">'+esc(step?.label||p.punch_type)+'</span></div>'}).join("")||'<div class="empty">Nenhuma marcação registrada hoje.</div>'}
 function subscribeRealtime(){if(state.channel)db.removeChannel(state.channel);state.channel=db.channel("portaria-punches-live").on("postgres_changes",{event:"*",schema:"public",table:"attendance_punches"},()=>loadData().catch(e=>console.error(e))).subscribe()}
 async function loadFaceModels(){if(!window.faceapi)throw new Error("O módulo facial não carregou. Atualize a página.");if(state.models)return;await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL),faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODEL_URL),faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL)]);state.models=true}
-async function startCamera(){try{message("Carregando reconhecimento facial…");await loadFaceModels();const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});state.stream=stream;$("faceVideo").srcObject=stream;await $("faceVideo").play();$("cameraOverlay").classList.add("hidden");$("enableCamera").classList.add("hidden");message("Câmera ativa. Posicione um rosto no enquadramento.");state.scanTimer=setInterval(scanFrame,1250)}catch(e){console.error(e);$("cameraOverlay").classList.remove("hidden");$("cameraOverlayText").textContent="Não foi possível iniciar a câmera";message(e.message||"Permita o acesso à câmera para iniciar o reconhecimento.",true);$("fallbackPanel").classList.remove("hidden");$("enableCamera").classList.remove("hidden")}}
+async function startCamera(){if(!state.locationReady){message("Confirme a localização do dispositivo antes de iniciar a câmera.",true);return;}try{message("Carregando reconhecimento facial…");await loadFaceModels();const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});state.stream=stream;$("faceVideo").srcObject=stream;await $("faceVideo").play();$("cameraOverlay").classList.add("hidden");$("enableCamera").classList.add("hidden");message("Câmera ativa. Posicione um rosto no enquadramento.");state.scanTimer=setInterval(scanFrame,1250)}catch(e){console.error(e);$("cameraOverlay").classList.remove("hidden");$("cameraOverlayText").textContent="Não foi possível iniciar a câmera";message(e.message||"Permita o acesso à câmera para iniciar o reconhecimento.",true);$("fallbackPanel").classList.remove("hidden");$("enableCamera").classList.remove("hidden")}}
 function stopCamera(){if(state.scanTimer)clearInterval(state.scanTimer);state.scanTimer=null;if(state.stream)state.stream.getTracks().forEach(t=>t.stop());state.stream=null;state.scanning=false}
 async function scanFrame(){if(state.scanning||!state.stream||Date.now()<state.cooldownUntil||$("faceVideo").readyState<2)return;state.scanning=true;try{const faces=await faceapi.detectAllFaces($("faceVideo"),new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.55})).withFaceLandmarks(true).withFaceDescriptors();if(!faces.length){if(state.awaitingFaceClear){state.faceClearFrames++;if(state.faceClearFrames>=3){state.awaitingFaceClear=false;state.faceClearFrames=0;state.pendingMatch=null;state.pendingCount=0;$("cameraOverlay").classList.add("hidden");$("cameraOverlayText").textContent="Aguardando próximo colaborador";message("Pronto. A próxima marcação será liberada quando o colaborador voltar.");}else message("Marcação registrada. Afaste-se da câmera para liberar a próxima etapa.");}else message("Aguardando um rosto no enquadramento.");return}if(state.awaitingFaceClear){state.faceClearFrames=0;message("Marcação registrada. Afaste-se completamente da câmera e volte para a próxima etapa.");return}if(faces.length>1){message("Mais de uma pessoa detectada. Aguarde ficar apenas uma pessoa.");return}if(!state.templates.length){showFallback("Nenhum colaborador possui as três fotos faciais cadastradas. O responsável deve conferir a identidade.");return}
 const descriptor=faces[0].descriptor,perEmployee=new Map();for(const t of state.templates){const distance=faceapi.euclideanDistance(descriptor,new Float32Array(t.descriptor)),current=perEmployee.get(t.employee_id);if(!current||distance<current.distance)perEmployee.set(t.employee_id,{template:t,distance})}
@@ -179,9 +207,44 @@ if(best&&best.distance<=.48&&margin>=.055){const next=nextPunch(best.template.em
 state.pendingMatch=null;state.pendingCount=0;showFallback("Não foi possível confirmar automaticamente. O responsável deve conferir a identidade.");
 }catch(e){console.error(e);if(String(e.message||"").toLowerCase().includes("aguarde")||String(e.message||"").toLowerCase().includes("uma hora")){message(e.message,true);state.cooldownUntil=Date.now()+5000}else{message("Falha no reconhecimento. O responsável pode confirmar presencialmente.",true);showFallback("O reconhecimento apresentou uma falha. Faça a conferência presencial.")}}finally{state.scanning=false}}
 function showFallback(text){$("fallbackPanel").classList.remove("hidden");message(text,true);state.cooldownUntil=Date.now()+4500}
-async function registerPunch(employeeId,method,distance=null){const employee=state.employees.find(e=>e.id===employeeId);if(!employee)throw new Error("Colaborador não encontrado.");const next=nextPunch(employeeId);if(!next){message(employee.full_name+" já concluiu as quatro marcações de hoje.");state.cooldownUntil=Date.now()+7000;return}const wait=punchCooldown(employeeId);if(wait>0)throw new Error("Aguarde "+waitLabel(wait)+". O intervalo mínimo entre marcações é de 1 hora.");const date=today();if(employee.admission_date&&date<employee.admission_date)throw new Error("O colaborador ainda não está na data de admissão.");if(!Array.isArray(employee.work_days)||!employee.work_days.includes(new Date(date+"T12:00:00").getDay()))throw new Error("Hoje não faz parte da jornada cadastrada deste colaborador.");const record={id:crypto.randomUUID(),employee_id:employeeId,work_date:date,punch_type:next.type,punched_at:new Date().toISOString(),match_method:method,match_distance:distance,created_by:state.user.id,offline_device_id:deviceId(),location_latitude:state.location?.latitude??null,location_longitude:state.location?.longitude??null,location_accuracy_m:state.location?.accuracy??null,location_city:state.location?.city||null,location_uf:state.location?.uf||null,location_ibge_code:state.location?.ibge||null,location_captured_at:state.location?.capturedAt||null};let savedOffline=!navigator.onLine;if(savedOffline){await queueOfflinePunch(record);}else{const {error}=await db.from("attendance_punches").insert(record);if(error){if(error.code==="23505"){await loadData();throw new Error("Esta marcação já foi registrada. A próxima etapa será exibida automaticamente.")}const networkFailure=!navigator.onLine||!error.code||error.name==="TypeError"||/fetch|network|load failed/i.test(error.message||"");if(!networkFailure)throw error;await queueOfflinePunch(record);savedOffline=true;}else await loadData();}$("fallbackPanel").classList.add("hidden");$("fallbackForm").reset();message(next.label+" registrada: "+employee.full_name+(savedOffline?" · aguardando sincronização":""));$("cameraOverlay").classList.remove("hidden");$("cameraOverlayText").textContent=next.label+" registrada";state.cooldownUntil=Date.now()+2500;state.awaitingFaceClear=true;state.faceClearFrames=0;toast(savedOffline?next.label+" salva neste terminal. Sincronização pendente.":next.label+" registrada para "+employee.full_name+".")}
+async function registerPunch(employeeId,method,distance=null){
+ const employee=state.employees.find(e=>e.id===employeeId);
+ if(!employee)throw new Error("Colaborador não encontrado.");
+ if(!state.locationReady)throw new Error("A localização do dispositivo é obrigatória antes de registrar o ponto.");
+ const next=nextPunch(employeeId);
+ if(!next){message(employee.full_name+" já concluiu as quatro marcações de hoje.");state.cooldownUntil=Date.now()+7000;return;}
+ const wait=punchCooldown(employeeId);
+ if(wait>0)throw new Error("Aguarde "+waitLabel(wait)+". O intervalo mínimo entre marcações é de 1 hora.");
+ const date=today();
+ if(employee.admission_date&&date<employee.admission_date)throw new Error("O colaborador ainda não está na data de admissão.");
+ if(!Array.isArray(employee.work_days)||!employee.work_days.includes(new Date(date+"T12:00:00").getDay()))throw new Error("Hoje não faz parte da jornada cadastrada deste colaborador.");
+ const previousLocation=state.location;
+ let freshLocation;
+ try{freshLocation=await getDeviceLocation();}catch(error){state.locationReady=false;toast(error.message||"Não foi possível confirmar a localização.",true);throw error;}
+ const locationChanged=previousLocation&&(previousLocation.city!==freshLocation.city||previousLocation.uf!==freshLocation.uf);
+ if(locationChanged&&!confirm("A localização mudou de "+previousLocation.city+"/"+previousLocation.uf+" para "+freshLocation.city+"/"+freshLocation.uf+". Confirmar este novo local para a marcação?"))throw new Error("Marcação bloqueada: confirme a nova localidade.");
+ state.location=freshLocation;state.locationReady=true;localStorage.setItem("ponto-portaria-location",JSON.stringify(freshLocation));
+ renderDeviceLocation("Localização capturada novamente nesta marcação.");
+ const record={id:crypto.randomUUID(),employee_id:employeeId,work_date:date,punch_type:next.type,punched_at:new Date().toISOString(),match_method:method,match_distance:distance,created_by:state.user.id,offline_device_id:deviceId(),location_latitude:freshLocation.latitude,location_longitude:freshLocation.longitude,location_accuracy_m:freshLocation.accuracy,location_city:freshLocation.city,location_uf:freshLocation.uf,location_ibge_code:freshLocation.ibge,location_captured_at:freshLocation.capturedAt};
+ let savedOffline=!navigator.onLine;
+ if(savedOffline){await queueOfflinePunch(record);}
+ else{
+  const {error}=await db.from("attendance_punches").insert(record);
+  if(error){
+   if(error.code==="23505"){await loadData();throw new Error("Esta marcação já foi registrada. A próxima etapa será exibida automaticamente.");}
+   const networkFailure=!navigator.onLine||!error.code||error.name==="TypeError"||/fetch|network|load failed/i.test(error.message||"");
+   if(!networkFailure)throw error;
+   await queueOfflinePunch(record);savedOffline=true;
+  }else await loadData();
+ }
+ $("fallbackPanel").classList.add("hidden");$("fallbackForm").reset();
+ message(next.label+" registrada: "+employee.full_name+(savedOffline?" · aguardando sincronização":""));
+ $("cameraOverlay").classList.remove("hidden");$("cameraOverlayText").textContent=next.label+" registrada";
+ state.cooldownUntil=Date.now()+2500;state.awaitingFaceClear=true;state.faceClearFrames=0;
+ toast(savedOffline?next.label+" salva neste terminal. Sincronização pendente.":next.label+" registrada para "+employee.full_name+".");
+}
 async function confirmFallback(ev){ev.preventDefault();const employeeId=$("fallbackEmployee").value;if(!employeeId||!$("fallbackConfirm").checked)return;const b=$("fallbackSubmit");busy(b,true,"Confirmar e registrar ponto →");try{await registerPunch(employeeId,"manual_confirm",null)}catch(e){console.error(e);toast(e.message||"Não foi possível registrar o ponto.",true)}finally{busy(b,false,"Confirmar e registrar ponto →")}}
-async function boot(){$("useDeviceLocation").addEventListener("click",useDeviceLocation);$("loginForm").addEventListener("submit",login);$("logout").addEventListener("click",logout);$("refresh").addEventListener("click",async()=>{try{if(navigator.onLine)await syncOfflineQueue();await loadData();}catch(e){toast(e.message,true)}});$("enableCamera").addEventListener("click",startCamera);$("fallbackForm").addEventListener("submit",confirmFallback);$("cameraOverlayText").textContent="Aguardando câmera";updateNetworkStatus();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Cache offline indisponível:",e));window.addEventListener("online",async()=>{updateNetworkStatus();if(!state.user)return;try{await gateProfile(state.user);subscribeRealtime();await syncOfflineQueue();await loadData();}catch(e){console.warn("Reconexão pendente:",e);toast("Conexão voltou, mas a sessão precisa ser validada.",true);}});window.addEventListener("offline",updateNetworkStatus);const {data:{session}}=await db.auth.getSession();if(session){try{if(navigator.onLine)await start(session.user,await gateProfile(session.user));else{const cached=await readSnapshot(session.user.id);if(!cached)throw new Error("Conecte à internet uma vez para preparar este terminal para uso offline.");await start(session.user,cached.profile,true);}}catch(e){$("loginMessage").textContent=e.message||"Acesso não autorizado.";}}}
+async function boot(){$("useDeviceLocation").addEventListener("click",async()=>{try{await useDeviceLocation();if(!state.stream)await startCamera();}catch(e){message(e.message||"Localização obrigatória não confirmada.",true);}});$("loginForm").addEventListener("submit",login);$("logout").addEventListener("click",logout);$("refresh").addEventListener("click",async()=>{try{if(navigator.onLine)await syncOfflineQueue();await loadData();}catch(e){toast(e.message,true)}});$("enableCamera").addEventListener("click",startCamera);$("fallbackForm").addEventListener("submit",confirmFallback);$("cameraOverlayText").textContent="Aguardando câmera";updateNetworkStatus();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Cache offline indisponível:",e));window.addEventListener("online",async()=>{updateNetworkStatus();if(!state.user)return;try{await gateProfile(state.user);subscribeRealtime();await syncOfflineQueue();await loadData();}catch(e){console.warn("Reconexão pendente:",e);toast("Conexão voltou, mas a sessão precisa ser validada.",true);}});window.addEventListener("offline",updateNetworkStatus);const {data:{session}}=await db.auth.getSession();if(session){try{if(navigator.onLine)await start(session.user,await gateProfile(session.user));else{const cached=await readSnapshot(session.user.id);if(!cached)throw new Error("Conecte à internet uma vez para preparar este terminal para uso offline.");await start(session.user,cached.profile,true);}}catch(e){$("loginMessage").textContent=e.message||"Acesso não autorizado.";}}}
 document.addEventListener("DOMContentLoaded",()=>boot().catch(e=>{console.error(e);toast("Falha ao iniciar a Portaria.",true)}));
 
 /* Alternância de tema persistente: claro / escuro */
