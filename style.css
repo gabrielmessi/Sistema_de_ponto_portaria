@@ -502,3 +502,9 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 .location-copy{min-width:0}.location-copy h2{margin:7px 0 5px;font:700 18px Manrope,sans-serif;color:#12313d}.location-copy p{margin:0;color:#58717b;font-size:13px;line-height:1.55}
 .location-panel button{flex:0 0 auto;display:flex;align-items:center;gap:9px;white-space:nowrap}.location-panel button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:680px){.location-panel{align-items:stretch;flex-direction:column;padding:17px}.location-panel button{width:100%;justify-content:center;white-space:normal}}
+
+/* Localização é requisito operacional: painel visível e ação sempre acessível. */
+.location-panel{display:flex!important;visibility:visible!important;}
+.location-panel #locationStatus{font-weight:600;}
+.location-panel #useDeviceLocation{min-height:46px;}
+.location-panel #useDeviceLocation:disabled{opacity:.65;cursor:wait;}
