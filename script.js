@@ -22,7 +22,7 @@ const getQueued=async()=>{
    try{
     const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(row.iv)},key,row.ciphertext);
     result.push(JSON.parse(new TextDecoder().decode(clear)));
-   }catch(error){console.error("Não foi possível descriptografar uma marcação offline:",error);}
+   }catch(error){console.error("Não foi possível descriptografar uma marcação offline:",error);throw new Error("Uma marcação offline não pôde ser descriptografada. Não limpe os dados deste navegador; solicite conferência técnica.");}
   }else if(row?.id&&row?.employee_id){
    result.push(row);
    await putQueued(row);
