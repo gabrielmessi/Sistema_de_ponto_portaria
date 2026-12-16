@@ -99,3 +99,7 @@ input::placeholder{color:#8499A5}
 @media(min-width:1101px){.shell{width:min(1440px,calc(100% - 72px))}#app .layout{grid-template-columns:minmax(0,1.65fr) minmax(300px,.8fr);gap:24px}#app .panel{padding:25px}#app .camera-stage{min-height:430px}#app .camera-stage video{max-height:560px}}
 @media(min-width:681px) and (max-width:1100px){.shell,body.ponto-app-active .shell{width:calc(100% - 48px);max-width:100%;margin:0 auto}#app .layout{grid-template-columns:minmax(0,1fr);gap:18px}#app .side-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#app .privacy{grid-column:1/-1}#app .topbar{height:78px}#app .location-panel{align-items:center;gap:18px;padding:20px}#app .location-panel button{flex:0 0 280px;max-width:38%}#app .camera-stage{min-height:390px}#app .camera-stage video{max-height:500px}#app .panel{padding:20px}}
 @media(max-width:680px){.shell,body.ponto-app-active .shell{width:100%;max-width:none;margin:0}#app.app:not(.hidden){padding:0 14px 22px}#app .layout{grid-template-columns:minmax(0,1fr)}#app .side-column{display:grid;grid-template-columns:minmax(0,1fr)}#app .location-panel{background:#EAF5FA}#app .camera-stage{min-height:250px}}
+
+#login+footer{color:#78909D}
+#login+footer span{color:#087FA8}
+#app .scan-status.error{color:#B42318}
