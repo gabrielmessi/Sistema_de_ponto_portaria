@@ -1,5 +1,5 @@
-const CACHE_NAME="ponto-portaria-offline-v6";
-const APP_FILES=["./","./index.html","./style.css?v=20261215-required-location-2","./script.js?v=20261215-required-location-2","./manifest.webmanifest"];
+const CACHE_NAME="ponto-portaria-offline-v7";
+const APP_FILES=["./","./index.html","./style.css?v=20261215-location-neutral-3","./script.js?v=20261215-location-neutral-3","./manifest.webmanifest"];
 const EXTERNAL_FILES=[
 "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
 "https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.js",
