@@ -1,4 +1,4 @@
-const CACHE_NAME="ponto-portaria-offline-v8";
+const CACHE_NAME = "portaria-20261216-contrast-1";
 const APP_FILES=["./","./index.html","./style.css?v=20261215-location-neutral-3","./script.js?v=20261215-five-minute-1","./manifest.webmanifest"];
 const EXTERNAL_FILES=[
 "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
