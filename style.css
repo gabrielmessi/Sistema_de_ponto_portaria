@@ -69,3 +69,33 @@ body.ponto-app-active .shell{width:min(1180px,calc(100% - 40px))}
 @media(max-width:900px){#app .layout{grid-template-columns:minmax(0,1fr);gap:14px}#app .side-column{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#app .privacy{grid-column:1/-1}}
 @media(max-width:680px){.shell,body.ponto-app-active .shell{width:100%;max-width:none;margin:0}#app.app:not(.hidden){padding:0 14px 22px}#app .topbar{min-height:70px;padding:10px 0;gap:10px}#app .user-pill{max-width:34vw;font-size:10px}#app .logout{padding:8px 10px}#app .network-line{padding:8px 0}#app .location-panel{align-items:stretch;flex-direction:column;gap:13px;margin:12px 0 18px;padding:16px}#app .location-copy h2{font-size:16px}#app .location-copy p{font-size:12px}#app .location-panel button{width:100%;white-space:normal}#app .welcome{align-items:flex-start;padding:22px 0 17px}#app .welcome h1{font-size:clamp(27px,7vw,34px)}#app .welcome-mark{display:none}#app .side-column{grid-template-columns:minmax(0,1fr)}#app .panel{padding:15px}#app .camera-stage{min-height:235px}#app .camera-stage video{max-height:360px}#app .camera-controls{align-items:stretch;flex-direction:column}#app .camera-controls .primary{width:100%}#app .login-card{padding:26px 21px}#app .app-footer{padding-bottom:10px}}
 @media(max-width:390px){.shell{width:100%}#app.app:not(.hidden){padding-right:10px;padding-left:10px}#app .panel{padding:13px}#app .camera-stage{min-height:215px}#app .top-actions{gap:7px}#app .user-pill{max-width:31vw}}
+
+/* IDENTIDADE VISUAL CLARA — Portaria */
+:root{color-scheme:light;--bg:#F2F7FA;--panel:#FFFFFF;--panel2:#F7FAFC;--line:#DCE7ED;--text:#173849;--muted:#607D8D;--accent:#087FA8;--accent2:#066A8D;--green:#23845D;--danger:#B42318}
+body{background:#F2F7FA;color:#173849}
+.login-wrap{background:radial-gradient(ellipse at 50% 0%,#DCEFF6 0,transparent 58%),#F2F7FA}
+.login-card{background:#fff;border:1px solid #DCE7ED;border-radius:18px;box-shadow:0 18px 55px #123D5515}
+.login-card h1,.welcome h1{color:#123D55}
+.login-card .sub,.welcome p,.panel-head p{color:#607D8D}
+.overline,.step{color:#087FA8}.overline span,.welcome h1 span,footer span{color:#087FA8}
+label{color:#31566A}
+input,select,textarea{background:#F8FBFD;color:#173849;border-color:#D6E3EA}
+input::placeholder{color:#8499A5}
+.primary{background:#087FA8;color:#fff;border-radius:10px}.primary:hover{background:#066A8D}
+.logout,.refresh{background:#fff;color:#31566A;border-color:#D6E3EA}
+.topbar{border-color:#DCE7ED}.brand{color:#123D55}.brand small,.user-pill{color:#607D8D}
+.network-line{color:#607D8D}
+.location-panel{background:#EAF5FA;border:1px solid #CFE3ED;border-radius:16px}
+.location-copy h2{color:#173849}.location-copy p{color:#587586}
+.welcome-mark{background:#E6F4F9;border-color:#C9E3EF;color:#087FA8}
+.panel,.side-card{background:#fff;border:1px solid #DCE7ED;border-radius:15px;box-shadow:0 6px 22px #123D5509}
+.panel-head h2,.side-card h3{color:#173849}
+.live{background:#EAF7F1;border-color:#BCE5D1;color:#23845D}
+.camera-stage{background:#102F40;border:1px solid #D4E2E9;border-radius:12px}
+.camera-controls,.scan-status{color:#496777}
+.file-button{color:#087FA8;border-color:#9FC9DA;background:#F5FAFC}
+.tag{background:#EAF4F8;color:#31566A}.recent-item{border-color:#E4EDF1}
+.privacy,.empty{color:#607D8D}footer,.app-footer{color:#78909D}.toast{background:#123D55;color:#fff}
+@media(min-width:1101px){.shell{width:min(1440px,calc(100% - 72px))}#app .layout{grid-template-columns:minmax(0,1.65fr) minmax(300px,.8fr);gap:24px}#app .panel{padding:25px}#app .camera-stage{min-height:430px}#app .camera-stage video{max-height:560px}}
+@media(min-width:681px) and (max-width:1100px){.shell,body.ponto-app-active .shell{width:calc(100% - 48px);max-width:100%;margin:0 auto}#app .layout{grid-template-columns:minmax(0,1fr);gap:18px}#app .side-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}#app .privacy{grid-column:1/-1}#app .topbar{height:78px}#app .location-panel{align-items:center;gap:18px;padding:20px}#app .location-panel button{flex:0 0 280px;max-width:38%}#app .camera-stage{min-height:390px}#app .camera-stage video{max-height:500px}#app .panel{padding:20px}}
+@media(max-width:680px){.shell,body.ponto-app-active .shell{width:100%;max-width:none;margin:0}#app.app:not(.hidden){padding:0 14px 22px}#app .layout{grid-template-columns:minmax(0,1fr)}#app .side-column{display:grid;grid-template-columns:minmax(0,1fr)}#app .location-panel{background:#EAF5FA}#app .camera-stage{min-height:250px}}
