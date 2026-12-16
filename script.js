@@ -203,7 +203,7 @@ const descriptor=faces[0].descriptor,perEmployee=new Map();for(const t of state.
 const ranked=[...perEmployee.values()].sort((a,b)=>a.distance-b.distance),best=ranked[0],margin=ranked.length>1?ranked[1].distance-best.distance:1;
 if(best&&best.distance<=.48&&margin>=.055){const next=nextPunch(best.template.employee_id);if(!next){message(best.template.full_name+" concluiu as quatro marcações de hoje.");state.cooldownUntil=Date.now()+7000;state.pendingMatch=null;state.pendingCount=0;return}if(state.pendingMatch===best.template.employee_id)state.pendingCount++;else{state.pendingMatch=best.template.employee_id;state.pendingCount=1}if(state.pendingCount<2){message("Rosto identificado. Confirmando…");return}state.pendingMatch=null;state.pendingCount=0;await registerPunch(best.template.employee_id,"face_match",best.distance);return}
 state.pendingMatch=null;state.pendingCount=0;showFallback("Não foi possível confirmar automaticamente. O responsável deve conferir a identidade.");
-}catch(e){console.error(e);if(String(e.message||"").toLowerCase().includes("aguarde")||String(e.message||"").toLowerCase().includes("uma hora")){message(e.message,true);state.cooldownUntil=Date.now()+5000}else{message("Falha no reconhecimento. O responsável pode confirmar presencialmente.",true);showFallback("O reconhecimento apresentou uma falha. Faça a conferência presencial.")}}finally{state.scanning=false}}
+}catch(e){console.error(e);if(String(e.message||"").toLowerCase().includes("5 minutos")||String(e.message||"").toLowerCase().includes("aguarde")){message(e.message,true);state.cooldownUntil=Date.now()+5000}else{message("Falha no reconhecimento. O responsável pode confirmar presencialmente.",true);showFallback("O reconhecimento apresentou uma falha. Faça a conferência presencial.")}}finally{state.scanning=false}}
 function showFallback(text){$("fallbackPanel").classList.remove("hidden");message(text,true);state.cooldownUntil=Date.now()+4500}
 async function registerPunch(employeeId,method,distance=null){
  const employee=state.employees.find(e=>e.id===employeeId);
@@ -212,6 +212,9 @@ async function registerPunch(employeeId,method,distance=null){
  const next=nextPunch(employeeId);
  if(!next){message(employee.full_name+" já concluiu as quatro marcações de hoje.");state.cooldownUntil=Date.now()+7000;return;}
  const date=today();
+ const nowMs=Date.now();
+ const tooSoon=(state.punches||[]).some(p=>p.employee_id===employeeId&&p.punched_at&&Math.abs(nowMs-new Date(p.punched_at).getTime())<5*60*1000);
+ if(tooSoon)throw new Error("Aguarde completar 5 minutos entre uma marcação e outra.");
  const previousLocation=state.location;
  let freshLocation;
  try{freshLocation=await getDeviceLocation();}catch(error){state.locationReady=false;toast(error.message||"Não foi possível confirmar a localização.",true);throw error;}
@@ -226,6 +229,7 @@ async function registerPunch(employeeId,method,distance=null){
   const {error}=await db.from("attendance_punches").insert(record);
   if(error){
    if(error.code==="23505"){await loadData();throw new Error("Esta marcação já foi registrada. A próxima etapa será exibida automaticamente.");}
+   if(error.code==="23514")throw new Error(error.message||"Aguarde completar 5 minutos entre uma marcação e outra.");
    const networkFailure=!navigator.onLine||!error.code||error.name==="TypeError"||/fetch|network|load failed/i.test(error.message||"");
    if(!networkFailure)throw error;
    await queueOfflinePunch(record);savedOffline=true;
