@@ -70,6 +70,8 @@ async function getDeviceLocation(){
  if(!navigator.geolocation)throw new Error("Este dispositivo não oferece geolocalização.");
  const position=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:15000,maximumAge:0}));
  const latitude=position.coords.latitude,longitude=position.coords.longitude,accuracy=position.coords.accuracy;
+ if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)throw new Error("As coordenadas recebidas são inválidas.");
+ if(!Number.isFinite(accuracy)||accuracy<=0||accuracy>150)throw new Error("A precisão da localização está baixa (acima de 150 m). Vá para um local com melhor sinal e tente novamente.");
  let city="",uf="",ibge="";
  if(navigator.onLine){
   const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude)+"&zoom=10&addressdetails=1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
