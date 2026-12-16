@@ -508,3 +508,63 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 .location-panel #locationStatus{font-weight:600;}
 .location-panel #useDeviceLocation{min-height:46px;}
 .location-panel #useDeviceLocation:disabled{opacity:.65;cursor:wait;}
+
+/* CONTRASTE DEFINITIVO — Portaria (terminal claro)
+   Evita texto azul-escuro sobre botões, avisos e superfícies azuis. */
+#app .primary,
+#app button.primary,
+#app .primary:visited,
+#app .primary span,
+#app .location-panel .primary,
+#app .camera-controls .primary,
+#app .fallback-panel .primary{
+  background:#0A3C55!important;
+  border:1px solid #0A3C55!important;
+  color:#FFFFFF!important;
+  -webkit-text-fill-color:#FFFFFF!important;
+  opacity:1!important;
+  font-weight:800!important;
+  text-shadow:none!important;
+}
+#app .primary svg,
+#app .primary svg *{stroke:#FFFFFF!important;color:#FFFFFF!important}
+#app .primary:disabled{background:#496777!important;color:#FFFFFF!important;-webkit-text-fill-color:#FFFFFF!important;opacity:1!important}
+#app .location-panel{
+  background:linear-gradient(120deg,#E1F2FA,#D2EAF5)!important;
+  border:1px solid #98D5EE!important;
+}
+#app .location-copy .step,
+#app .location-copy h2{color:#04202E!important;opacity:1!important}
+#app .location-copy p,
+#app #locationStatus{color:#173F52!important;opacity:1!important}
+#app .location-panel #useDeviceLocation{min-height:46px!important}
+#app .network-line{color:#04202E!important}
+#app .network-status,
+#app .pending-count{
+  background:#FFFFFF!important;
+  border:1px solid #98D5EE!important;
+  color:#0A3C55!important;
+  opacity:1!important;
+}
+#app .network-status:before{background:#087A55!important}
+#app .pending-count.has-pending{background:#FFF4D6!important;color:#704900!important;border-color:#D6A94B!important}
+#app .scan-status,
+#app #scanStatus{color:#173F52!important;opacity:1!important}
+#app .scan-status.error{color:#A32121!important}
+#app .camera-overlay{
+  background:rgba(4,32,46,.78)!important;
+  color:#FFFFFF!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.55)!important;
+}
+#app .camera-overlay #cameraOverlayText{color:#FFFFFF!important}
+#app .face-frame,
+#app .face-frame i{border-color:#FFFFFF!important}
+#app .privacy,
+#app .side-card p,
+#app .recent-item small,
+#app .empty{color:#173F52!important;opacity:1!important}
+#app .toast{background:#0A3C55!important;color:#FFFFFF!important;border-color:#1786B4!important}
+#app .toast.error{background:#8F2424!important;color:#FFFFFF!important;border-color:#8F2424!important}
+#app .live{background:#98D5EE!important;color:#04202E!important;border-color:#4FB3DA!important}
+#app .logout,#app .refresh{background:#FFFFFF!important;color:#0A3C55!important;border-color:#98D5EE!important}
+#app button:focus-visible,#app a:focus-visible{outline:3px solid #1786B4!important;outline-offset:3px!important}
