@@ -43,28 +43,28 @@ async function updatePendingCount(){const q=await getQueued().catch(()=>[]);$("p
 function mergeQueueIntoPunches(queue){const byId=new Map(state.punches.map(p=>[p.id,p]));for(const q of queue){const existing=byId.get(q.id)||{};byId.set(q.id,{...existing,...q,local_pending:true});}state.punches=[...byId.values()].sort((a,b)=>new Date(a.punched_at)-new Date(b.punched_at));}
 async function saveCurrentSnapshot(){if(!state.user)return;await saveSnapshot({userId:state.user.id,profile:state.profile,employees:state.employees,templates:state.templates,punches:state.punches.filter(p=>!p.local_pending),savedAt:new Date().toISOString()});}
 async function queueOfflinePunch(record){await putQueued({...record,offline_device_id:deviceId(),queued_at:new Date().toISOString(),blocked:false});mergeQueueIntoPunches([record]);await saveCurrentSnapshot();renderRecent();await updatePendingCount();}
+async function renderOfflineQueueReview(){
+ const panel=$("offlineReview"),list=$("offlineReviewList"),button=$("retryBlockedOffline");if(!panel||!list)return;
+ let queue=[];try{queue=await getQueued()}catch(error){console.error(error);panel.classList.remove("hidden");list.textContent=error.message||"Não foi possível ler a fila offline.";if(button)button.disabled=true;return}
+ const blocked=queue.filter(item=>item.blocked);panel.classList.toggle("hidden",blocked.length===0);
+ if(button){button.disabled=!blocked.some(item=>!item.created_by||item.created_by===state.user?.id);button.textContent="Tentar sincronizar novamente"}
+ list.innerHTML=blocked.map(item=>{const employee=state.employees.find(e=>e.id===item.employee_id),step=PUNCH_FLOW.find(s=>s.type===item.punch_type),when=item.punched_at?new Date(item.punched_at).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"}):item.work_date||"Data não informada",other=item.created_by&&item.created_by!==state.user?.id;return '<article class="offline-review-item"><div><b>'+esc(employee?.full_name||"Colaborador")+'</b><small>'+esc(when)+' · '+esc(step?.label||item.punch_type||"Marcação")+'</small><p>'+esc(other?"Marcação vinculada a outra sessão da Portaria.":item.sync_error||"Aguardando conferência.")+'</p></div><span class="tag">Revisar</span></article>'}).join("")||'<p class="empty">Nenhuma marcação bloqueada.</p>';
+}
+async function retryBlockedOfflineQueue(){
+ const button=$("retryBlockedOffline");if(button)button.disabled=true;
+ try{const queue=await getQueued(),retryable=queue.filter(item=>item.blocked&&(!item.created_by||item.created_by===state.user?.id));if(!retryable.length){toast("Não há marcações desta sessão liberadas para nova tentativa.",true);return}for(const item of retryable)await putQueued({...item,blocked:false,sync_error:null});await syncOfflineQueue();await renderOfflineQueueReview()}
+ catch(error){toast(error.message||"Não foi possível reprocessar a fila.",true)}
+ finally{if(button)button.disabled=false}
+}
 async function syncOfflineQueue(){
- if(!navigator.onLine||!state.user)return;
- const storedQueue=await getQueued();for(const item of storedQueue){if(item.created_by&&item.created_by!==state.user.id&&!item.blocked)await putQueued({...item,blocked:true,sync_error:"A marcação pertence a outra sessão da Portaria."});}const queue=storedQueue.filter(q=>!q.blocked&&(!q.created_by||q.created_by===state.user.id));
- if(!queue.length){await updatePendingCount();return;}
+ if(!navigator.onLine||!state.user){await renderOfflineQueueReview();return}
+ const storedQueue=await getQueued();for(const item of storedQueue){if(item.created_by&&item.created_by!==state.user.id&&!item.blocked)await putQueued({...item,blocked:true,sync_error:"A marcação pertence a outra sessão da Portaria."})}
+ const queue=storedQueue.filter(q=>!q.blocked&&(!q.created_by||q.created_by===state.user.id));if(!queue.length){await updatePendingCount();await renderOfflineQueueReview();return}
  let syncedAny=false,hasConflicts=false;
- for(let offset=0;offset<queue.length;offset+=100){
-  const batch=queue.slice(offset,offset+100);
-  const {data,error}=await db.rpc("gate_sync_offline_punches",{p_punches:batch.map(({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id,location_latitude,location_longitude,location_accuracy_m,location_city,location_uf,location_ibge_code,location_captured_at})=>({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id,location_latitude,location_longitude,location_accuracy_m,location_city,location_uf,location_ibge_code,location_captured_at}))});
-  if(error)throw error;
-  const results=Array.isArray(data)?data:(data&&data.results||[]);
-  for(const item of results){
-   if(item.status==="synced"||item.status==="already_synced"){await removeQueued(item.id);syncedAny=true;}
-   else{
-    const current=batch.find(q=>q.id===item.id);
-    if(current)await putQueued({...current,blocked:true,sync_error:item.message||"Conflito ao sincronizar"});
-    if(item.status==="conflict"||item.status==="rejected")hasConflicts=true;
-   }
-  }
+ for(let offset=0;offset<queue.length;offset+=100){const batch=queue.slice(offset,offset+100),{data,error}=await db.rpc("gate_sync_offline_punches",{p_punches:batch.map(({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id,location_latitude,location_longitude,location_accuracy_m,location_city,location_uf,location_ibge_code,location_captured_at})=>({id,employee_id,work_date,punch_type,punched_at,match_method,match_distance,offline_device_id,location_latitude,location_longitude,location_accuracy_m,location_city,location_uf,location_ibge_code,location_captured_at}))});if(error)throw error;const results=Array.isArray(data)?data:(data&&data.results||[]);
+  for(const item of results){if(item.status==="synced"||item.status==="already_synced"){await removeQueued(item.id);syncedAny=true}else{const current=batch.find(q=>q.id===item.id);if(current)await putQueued({...current,blocked:true,sync_error:item.message||"Conflito ao sincronizar"});if(item.status==="conflict"||item.status==="rejected")hasConflicts=true}}
  }
- await updatePendingCount();
- if(syncedAny)toast("Marcações offline sincronizadas.");
- if(hasConflicts)toast("Há marcações offline que precisam de conferência.",true);
+ await updatePendingCount();if(syncedAny)toast("Marcações offline sincronizadas.");if(hasConflicts)toast("Há marcações offline que precisam de conferência.",true);await renderOfflineQueueReview();
 }
 async function getDeviceLocation(){
  if(!navigator.geolocation)throw new Error("Este dispositivo não oferece geolocalização.");
@@ -72,36 +72,20 @@ async function getDeviceLocation(){
  const latitude=position.coords.latitude,longitude=position.coords.longitude,accuracy=position.coords.accuracy;
  if(!Number.isFinite(latitude)||latitude < -90||latitude > 90||!Number.isFinite(longitude)||longitude < -180||longitude > 180)throw new Error("As coordenadas recebidas são inválidas.");
  if(!Number.isFinite(accuracy)||accuracy<=0||accuracy>150)throw new Error("A precisão da localização está baixa (acima de 150 m). Vá para um local com melhor sinal e tente novamente.");
- let city="",uf="",ibge="";
+ const useNearbyCache=()=>{const saved=JSON.parse(localStorage.getItem("ponto-portaria-location")||"null");if(!saved?.city||!saved?.uf||!saved?.ibge||!Number.isFinite(saved.latitude)||!Number.isFinite(saved.longitude))return null;const rad=x=>x*Math.PI/180,dLat=rad(latitude-saved.latitude),dLon=rad(longitude-saved.longitude),a=Math.sin(dLat/2)**2+Math.cos(rad(saved.latitude))*Math.cos(rad(latitude))*Math.sin(dLon/2)**2,distance=6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));return distance<=1500?{city:saved.city,uf:saved.uf,ibge:saved.ibge}:null};
+ let city="",uf="",ibge="",usedCache=false;
  if(navigator.onLine){
-  const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude)+"&zoom=10&addressdetails=1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw new Error("Não foi possível identificar o município neste momento.");
-  const data=await response.json(),address=data.address||{};
-  city=address.city||address.town||address.municipality||address.village||address.county||"";
-  uf=address["ISO3166-2-lvl4"]?.split("-").pop()||address.state_code||"";
-  if(!uf&&address.state){
-   const states={"Acre":"AC","Alagoas":"AL","Amapá":"AP","Amazonas":"AM","Bahia":"BA","Ceará":"CE","Distrito Federal":"DF","Espírito Santo":"ES","Goiás":"GO","Maranhão":"MA","Mato Grosso":"MT","Mato Grosso do Sul":"MS","Minas Gerais":"MG","Pará":"PA","Paraíba":"PB","Paraná":"PR","Pernambuco":"PE","Piauí":"PI","Rio de Janeiro":"RJ","Rio Grande do Norte":"RN","Rio Grande do Sul":"RS","Rondônia":"RO","Roraima":"RR","Santa Catarina":"SC","São Paulo":"SP","Sergipe":"SE","Tocantins":"TO"};
-   uf=states[address.state]||"";
-  }
-  if(city&&uf){
-   const ibgeResponse=await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome="+encodeURIComponent(city),{signal:AbortSignal.timeout(12000)});
-   if(!ibgeResponse.ok)throw new Error("Não foi possível confirmar o município no IBGE.");
-   const cities=await ibgeResponse.json();
-   const match=cities.find(item=>item.nome?.toLocaleLowerCase("pt-BR")===city.toLocaleLowerCase("pt-BR")&&(item.microrregiao?.mesorregiao?.UF?.sigla===uf||item["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla===uf));
-   if(match)ibge=String(match.id).padStart(7,"0");
-  }
- }else{
-  const saved=JSON.parse(localStorage.getItem("ponto-portaria-location")||"null");
-  if(saved?.city&&saved?.uf&&saved?.ibge&&Number.isFinite(saved.latitude)&&Number.isFinite(saved.longitude)){
-   const rad=x=>x*Math.PI/180,dLat=rad(latitude-saved.latitude),dLon=rad(longitude-saved.longitude);
-   const a=Math.sin(dLat/2)**2+Math.cos(rad(saved.latitude))*Math.cos(rad(latitude))*Math.sin(dLon/2)**2;
-   const distance=6371000*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
-   if(distance<=1500){city=saved.city;uf=saved.uf;ibge=saved.ibge;}
-   else throw new Error("Sem internet e o dispositivo parece estar em outro local. Conecte-se para confirmar o novo município.");
-  }else throw new Error("Conecte-se à internet para identificar e validar o município deste terminal.");
- }
+  try{
+   const response=await fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="+encodeURIComponent(latitude)+"&lon="+encodeURIComponent(longitude)+"&zoom=10&addressdetails=1",{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});if(!response.ok)throw new Error("Consulta de município indisponível.");
+   const data=await response.json(),address=data.address||{};city=address.city||address.town||address.municipality||address.village||address.county||"";uf=address["ISO3166-2-lvl4"]?.split("-").pop()||address.state_code||"";
+   if(!uf&&address.state){const states={"Acre":"AC","Alagoas":"AL","Amapá":"AP","Amazonas":"AM","Bahia":"BA","Ceará":"CE","Distrito Federal":"DF","Espírito Santo":"ES","Goiás":"GO","Maranhão":"MA","Mato Grosso":"MT","Mato Grosso do Sul":"MS","Minas Gerais":"MG","Pará":"PA","Paraíba":"PB","Paraná":"PR","Pernambuco":"PE","Piauí":"PI","Rio de Janeiro":"RJ","Rio Grande do Norte":"RN","Rio Grande do Sul":"RS","Rondônia":"RO","Roraima":"RR","Santa Catarina":"SC","São Paulo":"SP","Sergipe":"SE","Tocantins":"TO"};uf=states[address.state]||""}
+   if(!city||!uf)throw new Error("O serviço de geolocalização não identificou município e UF.");
+   const ibgeResponse=await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios?nome="+encodeURIComponent(city),{signal:AbortSignal.timeout(12000)});if(!ibgeResponse.ok)throw new Error("Consulta de validação do IBGE indisponível.");
+   const cities=await ibgeResponse.json(),match=cities.find(item=>item.nome?.toLocaleLowerCase("pt-BR")===city.toLocaleLowerCase("pt-BR")&&(item.microrregiao?.mesorregiao?.UF?.sigla===uf||item["regiao-imediata"]?.["regiao-intermediaria"]?.UF?.sigla===uf));if(!match)throw new Error("O município não foi confirmado na base do IBGE.");ibge=String(match.id).padStart(7,"0");
+  }catch(error){const fallback=useNearbyCache();if(!fallback)throw new Error("Não foi possível consultar Nominatim/IBGE e não há localidade em cache compatível com este GPS. Tente novamente quando os serviços estiverem disponíveis.");({city,uf,ibge}=fallback);usedCache=true}
+ }else{const fallback=useNearbyCache();if(!fallback)throw new Error("Sem internet e sem localidade validada a até 1,5 km deste terminal. Conecte-se para confirmar o município.");({city,uf,ibge}=fallback);usedCache=true}
  if(!city||!uf||!ibge)throw new Error("Não foi possível validar município, UF e código IBGE. A marcação ficará bloqueada até a localização ser confirmada.");
- return {latitude,longitude,accuracy,city,uf,ibge,capturedAt:new Date().toISOString()};
+ return {latitude,longitude,accuracy,city,uf,ibge,capturedAt:new Date().toISOString(),locationSource:usedCache?"cache_validado_proximo":"consulta_online"};
 }
 function restoreDeviceLocation(){
  state.locationReady=false;
@@ -244,7 +228,7 @@ async function registerPunch(employeeId,method,distance=null){
  toast(savedOffline?next.label+" salva neste terminal. Sincronização pendente.":next.label+" registrada para "+employee.full_name+".");
 }
 async function confirmFallback(ev){ev.preventDefault();const employeeId=$("fallbackEmployee").value;if(!employeeId||!$("fallbackConfirm").checked)return;const b=$("fallbackSubmit");busy(b,true,"Confirmar e registrar ponto →");try{await registerPunch(employeeId,"manual_confirm",null)}catch(e){console.error(e);toast(e.message||"Não foi possível registrar o ponto.",true)}finally{busy(b,false,"Confirmar e registrar ponto →")}}
-async function boot(){$("useDeviceLocation").addEventListener("click",async()=>{try{await useDeviceLocation();if(!state.stream)await startCamera();}catch(e){message(e.message||"Localização obrigatória não confirmada.",true);}});$("loginForm").addEventListener("submit",login);$("logout").addEventListener("click",logout);$("refresh").addEventListener("click",async()=>{try{if(navigator.onLine)await syncOfflineQueue();await loadData();}catch(e){toast(e.message,true)}});$("enableCamera").addEventListener("click",startCamera);$("fallbackForm").addEventListener("submit",confirmFallback);$("cameraOverlayText").textContent="Aguardando câmera";updateNetworkStatus();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Cache offline indisponível:",e));window.addEventListener("online",async()=>{updateNetworkStatus();if(!state.user)return;try{await gateProfile(state.user);subscribeRealtime();await syncOfflineQueue();await loadData();}catch(e){console.warn("Reconexão pendente:",e);toast("Conexão voltou, mas a sessão precisa ser validada.",true);}});window.addEventListener("offline",updateNetworkStatus);const {data:{session}}=await db.auth.getSession();if(session){try{if(navigator.onLine)await start(session.user,await gateProfile(session.user));else{const cached=await readSnapshot(session.user.id);if(!cached)throw new Error("Conecte à internet uma vez para preparar este terminal para uso offline.");await start(session.user,cached.profile,true);}}catch(e){$("loginMessage").textContent=e.message||"Acesso não autorizado.";}}}
+async function boot(){$("retryBlockedOffline")?.addEventListener("click",retryBlockedOfflineQueue);$("useDeviceLocation").addEventListener("click",async()=>{try{await useDeviceLocation();if(!state.stream)await startCamera();}catch(e){message(e.message||"Localização obrigatória não confirmada.",true);}});$("loginForm").addEventListener("submit",login);$("logout").addEventListener("click",logout);$("refresh").addEventListener("click",async()=>{try{if(navigator.onLine)await syncOfflineQueue();await loadData();}catch(e){toast(e.message,true)}});$("enableCamera").addEventListener("click",startCamera);$("fallbackForm").addEventListener("submit",confirmFallback);$("cameraOverlayText").textContent="Aguardando câmera";updateNetworkStatus();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Cache offline indisponível:",e));window.addEventListener("online",async()=>{updateNetworkStatus();if(!state.user)return;try{await gateProfile(state.user);subscribeRealtime();await syncOfflineQueue();await loadData();}catch(e){console.warn("Reconexão pendente:",e);toast("Conexão voltou, mas a sessão precisa ser validada.",true);}});window.addEventListener("offline",updateNetworkStatus);const {data:{session}}=await db.auth.getSession();if(session){try{if(navigator.onLine)await start(session.user,await gateProfile(session.user));else{const cached=await readSnapshot(session.user.id);if(!cached)throw new Error("Conecte à internet uma vez para preparar este terminal para uso offline.");await start(session.user,cached.profile,true);}}catch(e){$("loginMessage").textContent=e.message||"Acesso não autorizado.";}}}
 document.addEventListener("DOMContentLoaded",()=>boot().catch(e=>{console.error(e);toast("Falha ao iniciar a Portaria.",true)}));
 
 /* Alternância de tema persistente: claro / escuro */
