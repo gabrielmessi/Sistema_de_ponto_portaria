@@ -146,6 +146,7 @@ async function loadData(){
   renderRecent();
   $("fallbackEmployee").innerHTML='<option value="">Selecione o colaborador</option>'+state.employees.map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join("");
   await updatePendingCount();
+  await renderOfflineQueueReview();
  };
  if(!navigator.onLine){
   await useCached();
@@ -169,6 +170,7 @@ async function loadData(){
   $("fallbackEmployee").innerHTML='<option value="">Selecione o colaborador</option>'+state.employees.map(e=>'<option value="'+e.id+'">'+esc(e.full_name)+'</option>').join("");
   await saveCurrentSnapshot();
   await updatePendingCount();
+  await renderOfflineQueueReview();
   if(!state.templates.length)message("Nenhuma foto facial cadastrada. Use a conferência presencial até concluir os cadastros.",true);
  }catch(error){
   const networkFailure=!navigator.onLine||error?.name==="TypeError"||/failed to fetch|network|load failed|fetch failed|connection/i.test(error?.message||"");
