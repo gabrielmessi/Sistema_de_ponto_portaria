@@ -17,22 +17,27 @@ async function initPadObserver(){
  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
  const options={baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true};
  const landmarker=await FaceLandmarker.createFromOptions(vision,options);
- let engine=null;
- try{
-  const {PadEngine}=await import(LIVENESS_ORIGIN+"/pad-engine.js?v=20261217-3");
-  engine=new PadEngine();
-  await engine.initialize(()=>setPadObserverStatus("Preparando desafio facial…"));
- }catch(error){
-  console.warn("Análise PAD complementar indisponível; o desafio de movimento continuará ativo:",error);
-  engine?.dispose();
-  engine=null;
- }
- if(!state.stream||state.stream!==streamAtStart){engine?.dispose();landmarker.close?.();return null;}
- state.padObserver={engine,landmarker,raf:0,lastVideoTime:-1,lastPadAt:0,busy:false,lastResult:null,challenge:null,challengeDone:false,blinkStarted:false};
+ if(!state.stream||state.stream!==streamAtStart){landmarker.close?.();return null;}
+ const observer={engine:null,landmarker,raf:0,lastVideoTime:-1,lastPadAt:0,busy:false,lastResult:null,challenge:null,challengeDone:false,blinkStarted:false};
+ state.padObserver=observer;
  setLivenessChallengeUI("Aguardando rosto","Centralize o rosto para receber um desafio aleatório.",0,"Não iniciado");
  setPadObserverStatus("Desafio facial pronto. Posicione o rosto para continuar.");
  startPadObserverLoop();
- return state.padObserver;
+ // A análise PAD é carregada em paralelo: sua disponibilidade nunca atrasa o desafio.
+ (async()=>{
+  let engine=null;
+  try{
+   const {PadEngine}=await import(LIVENESS_ORIGIN+"/pad-engine.js?v=20261217-3");
+   engine=new PadEngine();
+   await engine.initialize();
+   if(state.padObserver!==observer){engine.dispose();return;}
+   observer.engine=engine;
+  }catch(error){
+   engine?.dispose();
+   console.warn("Análise PAD complementar indisponível; o desafio de movimento continua ativo:",error);
+  }
+ })();
+ return observer;
 }
 function updatePadObserverStatus(result){
  if(!result||result.ignored)return;
