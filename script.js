@@ -12,23 +12,22 @@ function setPadObserverStatus(text,error=false){
 async function initPadObserver(){
  if(state.padObserver)return state.padObserver;
  const streamAtStart=state.stream;
- setPadObserverStatus("PAD experimental: carregando MediaPipe e MiniFASNet…");
+ setPadObserverStatus("Preparando validação facial…");
  const [{FaceLandmarker,FilesetResolver},{PadEngine}]=await Promise.all([
   import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14"),
-  import(LIVENESS_ORIGIN+"/pad-engine.js")
+  import(LIVENESS_ORIGIN+"/pad-engine.js?v=20261217-3")
  ]);
  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
  let landmarker;
  const options={baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true};
- try{landmarker=await FaceLandmarker.createFromOptions(vision,options);}
- catch(gpuError){landmarker=await FaceLandmarker.createFromOptions(vision,{...options,baseOptions:{...options.baseOptions,delegate:"CPU"}});}
+ landmarker=await FaceLandmarker.createFromOptions(vision,options);
  const engine=new PadEngine();
- try{await engine.initialize(status=>setPadObserverStatus("PAD experimental: "+status));}
+ try{await engine.initialize(()=>setPadObserverStatus("Preparando validação facial…"));}
  catch(error){landmarker.close?.();throw error;}
  if(!state.stream||state.stream!==streamAtStart){engine.dispose();landmarker.close?.();return null;}
  state.padObserver={engine,landmarker,raf:0,lastVideoTime:-1,lastPadAt:0,busy:false,lastResult:null,challenge:null,challengeDone:false,blinkStarted:false};
  setLivenessChallengeUI("Aguardando rosto","Centralize o rosto para receber um desafio aleatório.",0,"Não iniciado");
- setPadObserverStatus("PAD ativo: aguardando 8 amostras para validar vivacidade antes do reconhecimento automático.");
+ setPadObserverStatus("Validação facial pronta. Posicione o rosto para continuar.");
  startPadObserverLoop();
  return state.padObserver;
 }
@@ -39,11 +38,11 @@ function updatePadObserverStatus(result){
  const count=temporal?.samples||0;
  const verdict=temporal?.verdict;
  if(verdict==="sinais-convergentes-experimentais"){
-  setPadObserverStatus("PAD: sinais convergentes ("+count+"/8). A decisão automática exige concordância dos dois modelos.");
+  setPadObserverStatus("Validação facial concluída. Aguarde a confirmação da identidade.");
  }else if(verdict==="divergencia-entre-modelos"){
-  setPadObserverStatus("PAD: modelos divergentes ("+count+"/8). Resultado inconclusivo; conferência presencial.");
+  setPadObserverStatus("Não foi possível concluir a validação automaticamente. Solicite conferência presencial.");
  }else{
-  setPadObserverStatus("PAD: coletando evidências ("+count+"/8). Marcação automática aguarda conclusão.");
+  setPadObserverStatus("Analisando validação facial…");
  }
 }
 function getPadPunchDecision(){
@@ -66,7 +65,7 @@ function setLivenessChallengeUI(title,description,progress,result){
 function chooseLivenessChallenge(observer){
  observer.challenge=Math.random()>.5?"blink":"smile";observer.challengeDone=false;observer.blinkStarted=false;
  setLivenessChallengeUI(observer.challenge==="blink"?"Piscar os olhos":"Sorrir",observer.challenge==="blink"?"Pisque naturalmente uma vez.":"Faça um sorriso breve.",0,"Aguardando ação");
- setPadObserverStatus("Vivacidade: execute o desafio exibido. A análise PAD continua em paralelo.");
+ setPadObserverStatus("Siga a instrução exibida na tela.");
 }
 function checkLivenessChallenge(observer,result){
  if(!observer.challenge||observer.challengeDone||!result.faceBlendshapes?.[0])return;
@@ -74,8 +73,8 @@ function checkLivenessChallenge(observer,result){
  let progress=0;
  if(observer.challenge==="blink"){const blink=(score("eyeBlinkLeft")+score("eyeBlinkRight"))/2;if(blink>.55)observer.blinkStarted=true;if(observer.blinkStarted&&blink<.25)progress=100;}
  else{progress=Math.min(100,Math.round(score("mouthSmileLeft")*100));if(progress>=65)progress=100;}
- setLivenessChallengeUI(observer.challenge==="blink"?"Piscar os olhos":"Sorrir",observer.challenge==="blink"?"Pisque naturalmente uma vez.":"Faça um sorriso breve.",progress,progress===100?"Movimento detectado":"Aguardando ação");
- if(progress===100){observer.challengeDone=true;setPadObserverStatus("Desafio de vivacidade concluído. Aguardando também a concordância dos dois modelos PAD.");}
+ setLivenessChallengeUI(observer.challenge==="blink"?"Piscar os olhos":"Sorrir",observer.challenge==="blink"?"Pisque naturalmente uma vez.":"Faça um sorriso breve.",progress,progress===100?"Concluído":"Aguardando ação");
+ if(progress===100){observer.challengeDone=true;setPadObserverStatus("Movimento confirmado. Aguarde a conclusão da validação.");}
 }
 function drawLivenessLandmarks(result){
  const video=$("faceVideo"),canvas=$("livenessOverlay");if(!video||!canvas)return;
@@ -102,7 +101,7 @@ function startPadObserverLoop(){
      if(observer.challenge){observer.challenge=null;observer.challengeDone=false;observer.blinkStarted=false;setLivenessChallengeUI("Aguardando rosto","Centralize o rosto para receber um desafio aleatório.",0,"Não iniciado");}
      if(observer.engine.history.length)observer.engine.reset();
      observer.lastResult=null;
-     setPadObserverStatus("PAD experimental: aguardando rosto; janela temporal zerada.");
+     setPadObserverStatus("Posicione o rosto no centro da câmera.");
     }else{
      if(!observer.challenge)chooseLivenessChallenge(observer);
      checkLivenessChallenge(observer,result);
@@ -110,13 +109,13 @@ function startPadObserverLoop(){
      observer.busy=true;observer.lastPadAt=now;
      observer.engine.analyze(video,face).then(updatePadObserverStatus).catch(error=>{
       console.error("PAD experimental na Portaria:",error);
-      setPadObserverStatus("PAD indisponível: "+(error?.message||"falha técnica")+". Marcação automática suspensa; use conferência presencial.",true);
+      setPadObserverStatus("Não foi possível concluir a validação. A conferência presencial é necessária.",true);
      }).finally(()=>{observer.busy=false;});
      }
     }
    }catch(error){
     console.error("MediaPipe PAD na Portaria:",error);
-    setPadObserverStatus("PAD indisponível: falha na captura. Marcação automática suspensa; use conferência presencial.",true);
+    setPadObserverStatus("Não foi possível concluir a validação. A conferência presencial é necessária.",true);
    }
   }
   observer.raf=requestAnimationFrame(loop);
@@ -127,7 +126,7 @@ function stopPadObserver(){
  const observer=state.padObserver;
  if(observer){cancelAnimationFrame(observer.raf);observer.engine.dispose();observer.landmarker.close?.();}
  state.padObserver=null;
- setPadObserverStatus("PAD experimental: câmera encerrada.");
+ setPadObserverStatus("Câmera encerrada.");
 }
 
 const today=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day}`};
@@ -310,7 +309,7 @@ function nextPunch(employeeId){const done=state.punches.filter(p=>p.employee_id=
 function renderRecent(){$("recentList").innerHTML=state.punches.filter(p=>p.work_date===today()||p.local_pending).slice().sort((a,b)=>new Date(b.punched_at)-new Date(a.punched_at)).map(p=>{const e=state.employees.find(x=>x.id===p.employee_id),step=PUNCH_FLOW.find(x=>x.type===p.punch_type),dateLabel=p.work_date!==today()?new Date(p.punched_at).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"})+" · ":"";return '<div class="recent-item"><div><b>'+esc(e?.full_name||"Colaborador")+'</b><small>'+dateLabel+new Date(p.punched_at).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"})+(p.local_pending?(p.blocked?" · pendente: "+esc(p.sync_error||"conferência"):" · aguardando sincronização"):"")+'</small></div><span class="tag">'+esc(step?.label||p.punch_type)+'</span></div>'}).join("")||'<div class="empty">Nenhuma marcação registrada hoje.</div>'}
 function subscribeRealtime(){if(state.channel)db.removeChannel(state.channel);state.channel=db.channel("portaria-punches-live").on("postgres_changes",{event:"*",schema:"public",table:"attendance_punches"},()=>loadData().catch(e=>console.error(e))).subscribe()}
 async function loadFaceModels(){if(!window.faceapi)throw new Error("O módulo facial não carregou. Atualize a página.");if(state.models)return;await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL),faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODEL_URL),faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL)]);state.models=true}
-async function startCamera(){if(!state.locationReady){message("Confirme a localização do dispositivo antes de iniciar a câmera.",true);return;}try{message("Carregando reconhecimento facial…");await loadFaceModels();const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});state.stream=stream;$("faceVideo").srcObject=stream;await $("faceVideo").play();$("cameraOverlay").classList.add("hidden");$("enableCamera").classList.add("hidden");message("Câmera ativa. Posicione o rosto e execute o desafio de vivacidade.");state.scanTimer=setInterval(scanFrame,1250);initPadObserver().catch(error=>{console.error("Inicialização PAD experimental:",error);setPadObserverStatus("PAD indisponível: "+(error?.message||"falha ao carregar")+". Marcação automática suspensa; use conferência presencial.",true);})}catch(e){console.error(e);$("cameraOverlay").classList.remove("hidden");$("cameraOverlayText").textContent="Não foi possível iniciar a câmera";message(e.message||"Permita o acesso à câmera para iniciar o reconhecimento.",true);$("fallbackPanel").classList.remove("hidden");$("enableCamera").classList.remove("hidden")}}
+async function startCamera(){if(!state.locationReady){message("Confirme a localização do dispositivo antes de iniciar a câmera.",true);return;}try{message("Carregando reconhecimento facial…");await loadFaceModels();const stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}});state.stream=stream;$("faceVideo").srcObject=stream;await $("faceVideo").play();$("cameraOverlay").classList.add("hidden");$("enableCamera").classList.add("hidden");message("Câmera ativa. Posicione o rosto e execute o desafio de vivacidade.");state.scanTimer=setInterval(scanFrame,1250);initPadObserver().catch(error=>{console.error("Inicialização da validação facial:",error);setPadObserverStatus("Não foi possível iniciar a validação facial. A conferência presencial é necessária.",true);})}catch(e){console.error(e);$("cameraOverlay").classList.remove("hidden");$("cameraOverlayText").textContent="Não foi possível iniciar a câmera";message(e.message||"Permita o acesso à câmera para iniciar o reconhecimento.",true);$("fallbackPanel").classList.remove("hidden");$("enableCamera").classList.remove("hidden")}}
 function stopCamera(){if(state.scanTimer)clearInterval(state.scanTimer);state.scanTimer=null;stopPadObserver();if(state.stream)state.stream.getTracks().forEach(t=>t.stop());state.stream=null;state.scanning=false}
 async function scanFrame(){if(state.scanning||!state.stream||Date.now()<state.cooldownUntil||$("faceVideo").readyState<2)return;state.scanning=true;try{const faces=await faceapi.detectAllFaces($("faceVideo"),new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.55})).withFaceLandmarks(true).withFaceDescriptors();if(!faces.length){if(state.awaitingFaceClear){state.faceClearFrames++;if(state.faceClearFrames>=3){state.awaitingFaceClear=false;state.faceClearFrames=0;state.padManualRequired=false;state.pendingMatch=null;state.pendingCount=0;$("cameraOverlay").classList.add("hidden");$("cameraOverlayText").textContent="Aguardando próximo colaborador";message("Pronto. A próxima marcação será liberada quando o colaborador voltar.");}else message("Marcação registrada. Afaste-se da câmera para liberar a próxima etapa.");}else message("Aguardando um rosto no enquadramento.");return}if(state.awaitingFaceClear){state.faceClearFrames=0;message("Marcação registrada. Afaste-se completamente da câmera e volte para a próxima etapa.");return}if(state.padManualRequired){message("Validação PAD exige conferência presencial. Conclua a confirmação manual.");return}if(faces.length>1){message("Mais de uma pessoa detectada. Aguarde ficar apenas uma pessoa.");return}if(!state.templates.length){showFallback("Nenhum colaborador possui as três fotos faciais cadastradas. O responsável deve conferir a identidade.");return}
 const descriptor=faces[0].descriptor,perEmployee=new Map();for(const t of state.templates){const distance=faceapi.euclideanDistance(descriptor,new Float32Array(t.descriptor)),current=perEmployee.get(t.employee_id);if(!current||distance<current.distance)perEmployee.set(t.employee_id,{template:t,distance})}
