@@ -43,3 +43,10 @@ Publique a raiz deste repositório em um host estático HTTPS. A câmera exige c
 - A análise é executada localmente no navegador e exibida como diagnóstico experimental; não substitui a identificação facial existente, não aprova nem bloqueia marcações e não envia frames para o Supabase.
 - O PAD depende de rede para carregar os módulos/modelos e não é garantido no modo offline. Se falhar, o fluxo atual da Portaria permanece inalterado.
 - A classificação do ensemble ainda não é prova de vivacidade nem está aprovada para decisões de acesso ou jornada.
+
+
+## Validação PAD na marcação automática
+- O reconhecimento facial automático só registra ponto após 8 amostras temporais, com predominância de classe 1 e direção positiva de evidência nos dois modelos MiniFASNet.
+- Uma janela com predominância não viva e direção negativa concordante dos dois modelos rejeita a marcação automática e abre a conferência presencial.
+- Divergência, ausência do PAD ou falha técnica não aprovam a marcação automática: encaminham para conferência presencial.
+- A conferência manual permanece disponível para o responsável confirmar a identidade. O PAD é uma proteção experimental em piloto e não deve ser tratado como garantia antifraude certificada.
