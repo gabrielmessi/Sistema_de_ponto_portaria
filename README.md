@@ -36,3 +36,10 @@ A função gate_sync_offline_punches está implantada no projeto Supabase hdecwc
 
 ## Publicação
 Publique a raiz deste repositório em um host estático HTTPS. A câmera exige contexto seguro (HTTPS) e permissão do navegador. Nunca inclua chaves secretas ou service_role no front-end.
+
+
+## PAD experimental (modo de observação)
+- A Portaria carrega o motor independente Liveness (MediaPipe + MiniFASNet-V2/V1SE) quando há conexão.
+- A análise é executada localmente no navegador e exibida como diagnóstico experimental; não substitui a identificação facial existente, não aprova nem bloqueia marcações e não envia frames para o Supabase.
+- O PAD depende de rede para carregar os módulos/modelos e não é garantido no modo offline. Se falhar, o fluxo atual da Portaria permanece inalterado.
+- A classificação do ensemble ainda não é prova de vivacidade nem está aprovada para decisões de acesso ou jornada.
