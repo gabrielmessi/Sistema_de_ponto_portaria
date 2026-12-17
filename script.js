@@ -328,6 +328,8 @@ function showFallback(text){$("fallbackPanel").classList.remove("hidden");messag
 async function registerPunch(employeeId,method,distance=null){
  const employee=state.employees.find(e=>e.id===employeeId);
  if(!employee)throw new Error("Colaborador não encontrado.");
+ if(method==="face_match"&&!getPadGateDecision(state.padObserver).approved)
+  throw new Error("A validação PAD não aprovou a marcação automática. Solicite conferência presencial ao responsável.");
  if(!state.locationReady)throw new Error("A localização do dispositivo é obrigatória antes de registrar o ponto.");
  const next=nextPunch(employeeId);
  if(!next){message(employee.full_name+" já concluiu as quatro marcações de hoje.");state.cooldownUntil=Date.now()+7000;return;}
