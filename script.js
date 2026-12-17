@@ -18,7 +18,7 @@ async function initPadObserver(){
  const options={baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true};
  const landmarker=await FaceLandmarker.createFromOptions(vision,options);
  if(!state.stream||state.stream!==streamAtStart){landmarker.close?.();return null;}
- const observer={engine:null,landmarker,raf:0,lastVideoTime:-1,lastPadAt:0,busy:false,lastResult:null,challenge:null,challengeDone:false,blinkStarted:false};
+ const observer={engine:null,padError:null,landmarker,raf:0,lastVideoTime:-1,lastPadAt:0,busy:false,lastResult:null,challenge:null,challengeDone:false,blinkStarted:false};
  state.padObserver=observer;
  setLivenessChallengeUI("Aguardando rosto","Centralize o rosto para receber um desafio aleatório.",0,"Não iniciado");
  setPadObserverStatus("Desafio facial pronto. Posicione o rosto para continuar.");
@@ -34,7 +34,9 @@ async function initPadObserver(){
    observer.engine=engine;
   }catch(error){
    engine?.dispose();
-   console.warn("Análise PAD complementar indisponível; o desafio de movimento continua ativo:",error);
+   observer.padError=error;
+   console.warn("PAD indisponível; a marcação automática será suspensa e exigirá conferência presencial:",error);
+   setPadObserverStatus("PAD indisponível. Marcação automática suspensa; solicite conferência presencial.",true);
   }
  })();
  return observer;
@@ -42,6 +44,24 @@ async function initPadObserver(){
 function updatePadObserverStatus(result){
  if(!result||result.ignored)return;
  if(state.padObserver)state.padObserver.lastResult=result;
+}
+
+// O PAD é um filtro conservador do caminho automático, não uma prova certificada
+// de vivacidade. Inconclusão, divergência ou falha técnica sempre encaminham ao
+// responsável da Portaria para conferência presencial.
+function getPadGateDecision(observer){
+ if(!observer)return{ready:true,approved:false,reason:"Validação PAD não inicializada."};
+ if(observer.padError)return{ready:true,approved:false,reason:"Validação PAD indisponível."};
+ if(!observer.engine)return{ready:false,approved:false,reason:"Aguardando carregamento do PAD."};
+ const result=observer.lastResult;
+ if(!result||result.samples<8||result.evidenceTemporal?.samples<8)
+  return{ready:false,approved:false,reason:"Coletando oito amostras PAD."};
+ const models=result.evidenceTemporal?.models;
+ const approved=result.verdict==="classe-1-predominante"
+  &&result.evidenceTemporal?.verdict==="sinais-convergentes-experimentais"
+  &&models?.v2?.direction==="classe-1"
+  &&models?.v1se?.direction==="classe-1";
+ return{ready:true,approved,reason:approved?"Sinais PAD convergentes (experimental).":"PAD inconclusivo ou divergente."};
 }
 
 function setLivenessChallengeUI(title,description,progress,result){
@@ -299,7 +319,7 @@ function stopCamera(){if(state.scanTimer)clearInterval(state.scanTimer);state.sc
 async function scanFrame(){if(state.scanning||!state.stream||Date.now()<state.cooldownUntil||$("faceVideo").readyState<2)return;state.scanning=true;try{const faces=await faceapi.detectAllFaces($("faceVideo"),new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.55})).withFaceLandmarks(true).withFaceDescriptors();if(!faces.length){if(!state.awaitingFaceClear){$("fallbackPanel").classList.add("hidden");}if(state.awaitingFaceClear){state.faceClearFrames++;if(state.faceClearFrames>=3){state.awaitingFaceClear=false;state.faceClearFrames=0;state.padManualRequired=false;state.pendingMatch=null;state.pendingCount=0;$("cameraOverlay").classList.add("hidden");$("cameraOverlayText").textContent="Aguardando próximo colaborador";message("Pronto. A próxima marcação será liberada quando o colaborador voltar.");}else message("Marcação registrada. Afaste-se da câmera para liberar a próxima etapa.");}else message("Aguardando um rosto no enquadramento.");return}if(state.awaitingFaceClear){state.faceClearFrames=0;message("Marcação registrada. Afaste-se completamente da câmera e volte para a próxima etapa.");return}if(faces.length>1){message("Mais de uma pessoa detectada. Aguarde ficar apenas uma pessoa.");return}if(!state.templates.length){showFallback("Nenhum colaborador possui as três fotos faciais cadastradas. O responsável deve conferir a identidade.");return}
 const descriptor=faces[0].descriptor,perEmployee=new Map();for(const t of state.templates){const distance=faceapi.euclideanDistance(descriptor,new Float32Array(t.descriptor)),current=perEmployee.get(t.employee_id);if(!current||distance<current.distance)perEmployee.set(t.employee_id,{template:t,distance})}
 const ranked=[...perEmployee.values()].sort((a,b)=>a.distance-b.distance),best=ranked[0],margin=ranked.length>1?ranked[1].distance-best.distance:1;
-if(best&&best.distance<=.48&&margin>=.055){$("fallbackPanel").classList.add("hidden");const next=nextPunch(best.template.employee_id);if(!next){message(best.template.full_name+" concluiu as quatro marcações de hoje.");state.cooldownUntil=Date.now()+7000;state.pendingMatch=null;state.pendingCount=0;return}if(state.pendingMatch!==best.template.employee_id){state.pendingMatch=best.template.employee_id;state.pendingCount=0;if(state.padObserver){state.padObserver.engine?.reset();state.padObserver.lastResult=null;state.padObserver.challenge=null;state.padObserver.challengeDone=false;state.padObserver.blinkStarted=false;setLivenessChallengeUI("Novo desafio","Identidade diferente detectada. Execute o novo desafio.",0,"Aguardando ação");}}state.pendingCount++;if(state.pendingCount<2){message("Rosto identificado. Confirmando…");return}if(!state.padObserver?.challengeDone){message("Identidade reconhecida. Conclua o desafio exibido na tela para registrar o ponto.");return}state.pendingMatch=null;state.pendingCount=0;await registerPunch(best.template.employee_id,"face_match",best.distance);return}
+if(best&&best.distance<=.48&&margin>=.055){$("fallbackPanel").classList.add("hidden");const next=nextPunch(best.template.employee_id);if(!next){message(best.template.full_name+" concluiu as quatro marcações de hoje.");state.cooldownUntil=Date.now()+7000;state.pendingMatch=null;state.pendingCount=0;return}if(state.pendingMatch!==best.template.employee_id){state.pendingMatch=best.template.employee_id;state.pendingCount=0;if(state.padObserver){state.padObserver.engine?.reset();state.padObserver.lastResult=null;state.padObserver.challenge=null;state.padObserver.challengeDone=false;state.padObserver.blinkStarted=false;setLivenessChallengeUI("Novo desafio","Identidade diferente detectada. Execute o novo desafio.",0,"Aguardando ação");}}state.pendingCount++;if(state.pendingCount<2){message("Rosto identificado. Confirmando…");return}if(!state.padObserver?.challengeDone){message("Identidade reconhecida. Conclua o desafio exibido na tela para registrar o ponto.");return}const padDecision=getPadGateDecision(state.padObserver);if(!padDecision.ready){message("Identidade e desafio confirmados. "+padDecision.reason);return}if(!padDecision.approved){state.padManualRequired=true;showFallback(padDecision.reason+" A marcação automática foi bloqueada. O responsável deve conferir a identidade presencialmente.");return}state.padManualRequired=false;state.pendingMatch=null;state.pendingCount=0;await registerPunch(best.template.employee_id,"face_match",best.distance);return}
 state.pendingMatch=null;state.pendingCount=0;showFallback("Rosto não reconhecido. Solicite ao porteiro a conferência presencial.");
 }catch(e){console.error(e);if(String(e.message||"").toLowerCase().includes("5 minutos")||String(e.message||"").toLowerCase().includes("aguarde")){message(e.message,true);state.cooldownUntil=Date.now()+5000}else{message("Falha no reconhecimento. O responsável pode confirmar presencialmente.",true);showFallback("O reconhecimento apresentou uma falha. Faça a conferência presencial.")}}finally{state.scanning=false}}
 function showFallback(text){$("fallbackPanel").classList.remove("hidden");message(text,true);state.cooldownUntil=Date.now()+4500}
