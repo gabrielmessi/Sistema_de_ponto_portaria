@@ -571,3 +571,17 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 
 
 .liveness-status{margin:.35rem 0 0;font-size:.78rem;line-height:1.45;color:var(--muted,#718096)}.liveness-status.error{color:#b45309}
+
+/* LIVENESS — reprodução visual da POC independente */
+#app .camera-stage{position:relative}
+#app .camera-stage video,#app .camera-stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#app .camera-stage canvas{pointer-events:none;z-index:2}
+#app .camera-overlay{z-index:3}
+#app .liveness-challenge{margin-top:12px;padding:16px 18px;border:1px solid #98D5EE;border-radius:13px;background:linear-gradient(145deg,#E1F2FA,#D7EEF8)}
+#app .liveness-challenge-head{display:flex;flex-direction:column;gap:6px}
+#app .liveness-challenge-head strong{font-size:16px;color:#04202E}
+#app .liveness-challenge>p{margin:8px 0;color:#173F52;font-size:12px;line-height:1.5}
+#app .liveness-progress{height:6px;border-radius:99px;background:#B9DDEB;overflow:hidden}
+#app .liveness-progress span{display:block;width:0;height:100%;border-radius:99px;background:#1786B4;transition:width .18s ease}
+#app #livenessChallengeResult{font-weight:700;color:#0F5E83}
+@media(max-width:760px){#app .liveness-challenge{padding:14px}}
