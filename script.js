@@ -114,7 +114,9 @@ function startPadObserverLoop(){
      if(observer.engine&&!observer.busy&&now-observer.lastPadAt>=300){
      observer.busy=true;observer.lastPadAt=now;
      observer.engine.analyze(video,face).then(updatePadObserverStatus).catch(error=>{
-      console.warn("Análise PAD complementar falhou:",error);
+      observer.padError=error;observer.lastResult=null;
+      console.warn("Análise PAD falhou; a marcação automática será suspensa:",error);
+      setPadObserverStatus("Falha na análise PAD. Solicite conferência presencial.",true);
      }).finally(()=>{observer.busy=false;});
      }
     }
