@@ -568,3 +568,6 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 #app .live{background:#98D5EE!important;color:#04202E!important;border-color:#4FB3DA!important}
 #app .logout,#app .refresh{background:#FFFFFF!important;color:#0A3C55!important;border-color:#98D5EE!important}
 #app button:focus-visible,#app a:focus-visible{outline:3px solid #1786B4!important;outline-offset:3px!important}
+
+
+.liveness-status{margin:.35rem 0 0;font-size:.78rem;line-height:1.45;color:var(--muted,#718096)}.liveness-status.error{color:#b45309}
