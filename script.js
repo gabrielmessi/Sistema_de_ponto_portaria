@@ -96,8 +96,8 @@ function drawLivenessLandmarks(result){
 
  // Projeção visual pseudo-3D: profundidade z influencia escala, brilho e tamanho dos vértices.
  const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,y:a.y+p.y/points.length,z:a.z+(p.z||0)/points.length}),{x:0,y:0,z:0});
- const projected=[];
- for(let i=0;i<points.length;i+=2){
+ const projected=[],stride=points.length>120?2:1;
+ for(let i=0;i<points.length;i+=stride){
   const p=points[i],depth=Math.max(-.12,Math.min(.12,-(p.z||0)*.75));
   const scale=1+depth;
   projected.push({index:i,x:(center.x+(p.x-center.x)*scale)*width,y:(center.y+(p.y-center.y)*scale)*height,z:p.z||0});
