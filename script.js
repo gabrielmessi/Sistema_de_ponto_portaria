@@ -204,6 +204,45 @@ function drawLivenessLandmarks(result){
   beam.addColorStop(0,"rgba(55,198,255,0)");beam.addColorStop(.5,"rgba(111,229,255,.30)");beam.addColorStop(1,"rgba(55,198,255,0)");
   ctx.fillStyle=beam;ctx.fillRect(minX-10,scanY-18,faceW+20,36);
  }
+ // Acabamento de materialização: varredura volumétrica suave, recortada à silhueta.
+ // O efeito é somente visual e usa os mesmos landmarks já calculados.
+ ctx.save();
+ ctx.beginPath();
+ contour.forEach((p,i)=>{if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+ ctx.closePath();ctx.clip();
+ const sweepPhase=(now*.00034)%1;
+ const sweepY=minY-faceH*.18+sweepPhase*faceH*1.36;
+ const sweep=ctx.createLinearGradient(0,sweepY-22,0,sweepY+22);
+ sweep.addColorStop(0,"rgba(75,211,255,0)");
+ sweep.addColorStop(.42,"rgba(92,218,255,"+(.035*ease)+")");
+ sweep.addColorStop(.5,"rgba(188,246,255,"+(.13*ease)+")");
+ sweep.addColorStop(.58,"rgba(92,218,255,"+(.035*ease)+")");
+ sweep.addColorStop(1,"rgba(75,211,255,0)");
+ ctx.fillStyle=sweep;ctx.fillRect(minX-4,sweepY-22,faceW+8,44);
+ // Reflexo especular amplo dá sensação de superfície contínua, sem desenhar uma máscara.
+ const specX=cx-faceW*(.22+yaw*.08),specY=cy-faceH*.12;
+ const spec=ctx.createRadialGradient(specX,specY,1,specX,specY,faceW*.52);
+ spec.addColorStop(0,"rgba(164,242,255,"+(.075*ease)+")");
+ spec.addColorStop(.38,"rgba(76,195,235,"+(.035*ease)+")");
+ spec.addColorStop(1,"rgba(40,140,190,0)");
+ ctx.fillStyle=spec;ctx.fillRect(minX,minY,faceW,faceH);
+ ctx.restore();
+ // Três núcleos percorrem discretamente o contorno, sugerindo nanounidades em circulação.
+ for(let mote=0;mote<3;mote++){
+  const travel=(sweepPhase+mote/3)%1;
+  const along=travel*contour.length,idx=Math.floor(along)%contour.length;
+  const a=contour[idx],b=contour[(idx+1)%contour.length],t=along-Math.floor(along);
+  const mx=a.x+(b.x-a.x)*t,my=a.y+(b.y-a.y)*t;
+  const pulse=.72+.28*Math.sin(now*.004+mote*2.1);
+  const halo=ctx.createRadialGradient(mx,my,0,mx,my,7+pulse*3);
+  halo.addColorStop(0,"rgba(190,248,255,"+(.52*ease*pulse)+")");
+  halo.addColorStop(.32,"rgba(86,218,255,"+(.22*ease*pulse)+")");
+  halo.addColorStop(1,"rgba(86,218,255,0)");
+  ctx.fillStyle=halo;ctx.beginPath();ctx.arc(mx,my,10+pulse*2,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(220,251,255,"+(.78*ease*pulse)+")";
+  ctx.beginPath();ctx.arc(mx,my,1.15,0,Math.PI*2);ctx.fill();
+ }
+
  ctx.restore();
 }
 function startPadObserverLoop(){
