@@ -990,3 +990,21 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
   #app .camera-stage canvas{transition:none!important}
   #app .camera-stage.has-detected-face .camera-hud-signal i{animation:none!important}
 }
+
+
+/* ULTRON · o HUD próprio substitui os rótulos legados do pseudo-elemento. */
+#app .camera-stage::after,
+#app .camera-stage.has-detected-face::after,
+#app .camera-stage:not(.has-detected-face)::after{
+  content:""!important;
+  position:absolute!important;inset:12px!important;
+  left:12px!important;right:12px!important;top:12px!important;bottom:12px!important;
+  transform:none!important;
+  color:transparent!important;font-size:0!important;
+  pointer-events:none!important;
+}
+@media(max-width:760px){
+  #app .camera-stage::after,
+  #app .camera-stage.has-detected-face::after,
+  #app .camera-stage:not(.has-detected-face)::after{inset:8px!important;left:8px!important;right:8px!important;top:8px!important;bottom:8px!important}
+}
