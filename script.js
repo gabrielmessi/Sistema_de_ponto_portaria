@@ -98,9 +98,9 @@ function drawLivenessLandmarks(result){
  }
  if(points.length<150)return;
  const now=performance.now(),started=Number(stage?.dataset.projectionStartedAt||now);
- const reveal=Math.max(0,Math.min(1,(now-started)/1050));
- const ease=1-Math.pow(1-reveal,3);
+ const reveal=Math.max(0,Math.min(1,(now-started)/900)),ease=1-Math.pow(1-reveal,3);
  const xy=i=>({x:points[i].x*width,y:points[i].y*height,z:points[i].z||0});
+ // O oval completo acompanha a silhueta detectada, inclusive quando a cabeça gira.
  const outline=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
  const contour=outline.map(xy);
  let minX=width,maxX=0,minY=height,maxY=0;
@@ -115,72 +115,97 @@ function drawLivenessLandmarks(result){
   }
   return hit;
  };
+ // Estimativa visual de yaw a partir do deslocamento do nariz entre os olhos.
+ // Serve apenas para orientar luz e profundidade da projeção, nunca para o PAD.
+ const eyeMid=(xy(33).x+xy(263).x)/2,eyeSpan=Math.max(1,Math.abs(xy(263).x-xy(33).x));
+ const yaw=Math.max(-1,Math.min(1,(xy(1).x-eyeMid)/(eyeSpan*.30)));
  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
- // Volume luminoso muito sutil: a forma vem dos pontos rastreados, não de uma imagem genérica.
- const volume=ctx.createRadialGradient(cx-faceW*.12,cy-faceH*.2,faceW*.025,cx,cy,faceW*.78);
- volume.addColorStop(0,"rgba(80,211,255,"+(.105*ease)+")");
- volume.addColorStop(.48,"rgba(27,137,190,"+(.075*ease)+")");
- volume.addColorStop(1,"rgba(3,18,34,0)");
+ // Volume contínuo: a superfície inteira recebe luz, não apenas o contorno.
+ const lightX=cx-yaw*faceW*.13-faceW*.12;
+ const volume=ctx.createRadialGradient(lightX,cy-faceH*.18,faceW*.015,cx,cy,faceW*.78);
+ volume.addColorStop(0,"rgba(100,224,255,"+(.19*ease)+")");
+ volume.addColorStop(.42,"rgba(30,145,198,"+(.13*ease)+")");
+ volume.addColorStop(.82,"rgba(8,54,82,"+(.10*ease)+")");
+ volume.addColorStop(1,"rgba(2,12,23,0)");
  ctx.fillStyle=volume;ctx.beginPath();contour.forEach((p,i)=>{if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fill();
- // Casca volumétrica em camadas deslocadas, simulando a profundidade de uma projeção.
+ // Cascas deslocadas em profundidade dão leitura de uma peça 3D fechada.
  for(let layer=3;layer>=1;layer--){
-  const scale=1+layer*.012,offset=layer*1.8*ease;
+  const scale=1+layer*.009,offset=layer*(2.2+Math.abs(yaw)*1.8)*ease;
   ctx.beginPath();
-  contour.forEach((p,i)=>{const x=cx+(p.x-cx)*scale+offset,y=cy+(p.y-cy)*scale-offset*.35;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
-  ctx.closePath();ctx.strokeStyle="rgba(68,190,238,"+(.055*ease/layer)+")";ctx.lineWidth=1;ctx.stroke();
+  contour.forEach((p,i)=>{const x=cx+(p.x-cx)*scale+yaw*offset,y=cy+(p.y-cy)*scale-offset*.22;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.closePath();ctx.strokeStyle="rgba(75,204,244,"+(.075*ease/layer)+")";ctx.lineWidth=.9;ctx.stroke();
  }
- // Pontos da malha facial com ligações locais: uma superfície, não uma máscara de linhas.
+ // Malha de superfície com pontos distribuídos por toda a região facial rastreada.
  const sampled=[];
- for(let i=0;i<points.length;i+=3){const p=xy(i);if(p.x>=minX&&p.x<=maxX&&p.y>=minY&&p.y<=maxY)sampled.push({...p,index:i});}
+ for(let i=0;i<points.length;i+=3){
+  const p=xy(i);
+  if(p.x>=minX&&p.x<=maxX&&p.y>=minY&&p.y<=maxY&&inside(p.x,p.y))sampled.push({...p,index:i});
+ }
  for(let i=0;i<sampled.length;i++){
   const a=sampled[i],near=[];
-  for(let k=i+1;k<sampled.length;k++){const b=sampled[k],dx=(a.x-b.x)/width,dy=(a.y-b.y)/height,d=dx*dx+dy*dy;if(d<.00034)near.push({k,d});}
+  for(let k=i+1;k<sampled.length;k++){
+   const b=sampled[k],dx=(a.x-b.x)/width,dy=(a.y-b.y)/height,d=dx*dx+dy*dy;
+   if(d<.00042)near.push({k,d});
+  }
   near.sort((u,v)=>u.d-v.d);
   for(const n of near.slice(0,2)){
    const b=sampled[n.k],depth=Math.max(0,Math.min(1,.5-(a.z+b.z)*1.8));
-   ctx.strokeStyle="rgba(93,205,244,"+((.035+depth*.075)*ease)+")";ctx.lineWidth=.55;
-   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+   ctx.strokeStyle="rgba(102,218,250,"+((.045+depth*.095)*ease)+")";
+   ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
   }
  }
- // Nanopartículas distribuídas sobre a área real do rosto, com brilho e movimento orgânico.
- const step=Math.max(7,Math.round(Math.min(width,height)*.018));
+ // Microcélulas: preenchimento uniforme e adaptável à largura real da face em rotação.
+ const step=Math.max(7,Math.round(Math.min(width,height)*.015));
  const cols=Math.ceil(faceW/step),rows=Math.ceil(faceH/step);
  for(let gy=0;gy<rows;gy++)for(let gx=0;gx<cols;gx++){
-  const seed=(gx*73856093)^(gy*19349663),rand=(Math.abs(Math.sin(seed*0.00001)*43758.5453)%1);
-  if(rand<.34)continue;
-  const baseX=minX+gx*step+rand*step,baseY=minY+gy*step+((rand*7.13)%1)*step;
+  const seed=(gx*73856093)^(gy*19349663);
+  const rand=Math.abs(Math.sin(seed*.00001)*43758.5453)%1;
+  if(rand<.18)continue;
+  const baseX=minX+(gx+.18+rand*.64)*step;
+  const baseY=minY+(gy+.18+((rand*7.13)%1)*.64)*step;
   if(!inside(baseX,baseY))continue;
-  const wave=Math.sin(now*.0015+gx*.72+gy*.41),drift=Math.cos(now*.0011+gy*.63+gx*.29);
-  const scatter=(1-ease)*(.35+rand)*faceW*.24;
-  const x=baseX+wave*1.35+Math.cos(gx+gy)*scatter;
-  const y=baseY+drift*1.1+Math.sin(gx-gy)*scatter;
+  const wave=Math.sin(now*.00135+gx*.72+gy*.41),drift=Math.cos(now*.00105+gy*.63+gx*.29);
+  const scatter=(1-ease)*(.25+rand)*faceW*.18;
+  const x=baseX+wave*1.05+Math.cos(gx+gy)*scatter;
+  const y=baseY+drift*.9+Math.sin(gx-gy)*scatter;
   const depth=points[Math.min(points.length-1,Math.floor((gy/Math.max(1,rows))*points.length))]?.z||0;
-  const alpha=(.20+rand*.48)*ease*(.72+Math.max(0,Math.min(1,.5-depth*2))*.28);
-  const radius=.45+rand*1.05;
-  ctx.fillStyle="rgba(123,226,255,"+alpha+")";ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
-  if(rand>.91){ctx.strokeStyle="rgba(117,220,255,"+(.18*ease)+")";ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x+3,y);ctx.moveTo(x,y-3);ctx.lineTo(x,y+3);ctx.stroke();}
+  const alpha=(.28+rand*.48)*ease*(.78+Math.max(0,Math.min(1,.5-depth*2))*.22);
+  const radius=.55+rand*.85;
+  ctx.fillStyle="rgba(139,235,255,"+alpha+")";ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();
+  // Pequenos núcleos facetados sugerem unidades nanotecnológicas em vez de pontos soltos.
+  if(rand>.84){
+   const r=radius*2.1;
+   ctx.strokeStyle="rgba(100,221,255,"+(.22*ease)+")";ctx.lineWidth=.55;
+   ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x-r*.5,y-r*.86);ctx.lineTo(x+r*.5,y-r*.86);
+   ctx.lineTo(x+r,y);ctx.lineTo(x+r*.5,y+r*.86);ctx.lineTo(x-r*.5,y+r*.86);ctx.closePath();ctx.stroke();
+  }
  }
- // Contorno e detalhes anatômicos delicados dão leitura humana à reconstrução.
- ctx.shadowColor="rgba(75,208,255,.38)";ctx.shadowBlur=9;
- ctx.strokeStyle="rgba(145,232,255,"+(.38*ease)+")";ctx.lineWidth=1.05;
+ // Borda contínua e reforço da lateral visível acompanham a rotação.
+ ctx.shadowColor="rgba(75,208,255,.48)";ctx.shadowBlur=10;
+ ctx.strokeStyle="rgba(157,237,255,"+(.52*ease)+")";ctx.lineWidth=1.1;
  ctx.beginPath();contour.forEach((p,i)=>{if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.stroke();ctx.shadowBlur=0;
- const drawPath=(ids,alpha,line)=>{ctx.beginPath();ids.forEach((id,k)=>{const p=xy(id);if(!k)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.strokeStyle="rgba(157,232,255,"+(alpha*ease)+")";ctx.lineWidth=line;ctx.stroke();};
- drawPath([33,160,158,133,153,144,163,7],.48,.8);
- drawPath([362,385,387,263,373,380,381,382],.48,.8);
- drawPath([168,6,197,195,5,4,1,19,94,2,164],.34,.75);
- drawPath([61,146,91,181,84,17,314,405,321,375,291],.42,.8);
- drawPath([78,95,88,178,87,14,317,402,318,324,308],.28,.65);
- for(const id of [10,152,1,33,263,61,291]){const p=xy(id);ctx.fillStyle="rgba(190,245,255,"+(.62*ease)+")";ctx.beginPath();ctx.arc(p.x,p.y,1.25,0,Math.PI*2);ctx.fill();}
- // Feixe de materialização percorre a projeção durante a entrada.
+ const drawPath=(ids,alpha,line)=>{
+  ctx.beginPath();ids.forEach((id,k)=>{if(!points[id])return;const p=xy(id);if(!k)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+  ctx.strokeStyle="rgba(157,232,255,"+(alpha*ease)+")";ctx.lineWidth=line;ctx.stroke();
+ };
+ drawPath([33,160,158,133,153,144,163,7],.43,.8);
+ drawPath([362,385,387,263,373,380,381,382],.43,.8);
+ drawPath([168,6,197,195,5,4,1,19,94,2,164],.38,.8);
+ drawPath([61,146,91,181,84,17,314,405,321,375,291],.38,.8);
+ drawPath([78,95,88,178,87,14,317,402,318,324,308],.30,.65);
+ for(const id of [10,152,1,33,263,61,291]){
+  const p=xy(id);ctx.fillStyle="rgba(201,247,255,"+(.72*ease)+")";
+  ctx.beginPath();ctx.arc(p.x,p.y,1.35,0,Math.PI*2);ctx.fill();
+ }
+ // Varredura de montagem percorre a superfície durante a entrada.
  if(reveal<1){
-  const scanY=minY-faceH*.18+faceH*1.36*reveal;
-  const beam=ctx.createLinearGradient(0,scanY-15,0,scanY+15);
-  beam.addColorStop(0,"rgba(55,198,255,0)");beam.addColorStop(.5,"rgba(111,229,255,.25)");beam.addColorStop(1,"rgba(55,198,255,0)");
-  ctx.fillStyle=beam;ctx.fillRect(minX-10,scanY-15,faceW+20,30);
+  const scanY=minY-faceH*.12+faceH*1.24*reveal;
+  const beam=ctx.createLinearGradient(0,scanY-18,0,scanY+18);
+  beam.addColorStop(0,"rgba(55,198,255,0)");beam.addColorStop(.5,"rgba(111,229,255,.30)");beam.addColorStop(1,"rgba(55,198,255,0)");
+  ctx.fillStyle=beam;ctx.fillRect(minX-10,scanY-18,faceW+20,36);
  }
  ctx.restore();
 }
-
 function startPadObserverLoop(){
  const observer=state.padObserver;if(!observer||!state.stream)return;
  const loop=()=>{
