@@ -93,57 +93,44 @@ function drawLivenessLandmarks(result){
  const points=result.faceLandmarks?.[0],stage=canvas.closest(".camera-stage");
  if(!points){stage?.classList.remove("has-detected-face");return;}
  stage?.classList.add("has-detected-face");
-
- // Projeção visual pseudo-3D: profundidade z influencia escala, brilho e tamanho dos vértices.
+ // Renderização exclusivamente visual: amostragem esparsa para uma malha leve e delicada.
  const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,y:a.y+p.y/points.length,z:a.z+(p.z||0)/points.length}),{x:0,y:0,z:0});
- const projected=[],stride=points.length>120?2:1;
+ const stride=points.length>120?4:2,projected=[];
  for(let i=0;i<points.length;i+=stride){
-  const p=points[i],depth=Math.max(-.12,Math.min(.12,-(p.z||0)*.75));
-  const scale=1+depth;
-  projected.push({index:i,x:(center.x+(p.x-center.x)*scale)*width,y:(center.y+(p.y-center.y)*scale)*height,z:p.z||0});
+  const p=points[i],depth=Math.max(-.08,Math.min(.08,-(p.z||0)*.45)),scale=1+depth;
+  projected.push({x:(center.x+(p.x-center.x)*scale)*width,y:(center.y+(p.y-center.y)*scale)*height,z:p.z||0});
  }
  if(projected.length<8)return;
  let minX=width,maxX=0,minY=height,maxY=0;
  for(const p of projected){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
- const faceW=maxX-minX,faceH=maxY-minY;
- if(faceW<8||faceH<8)return;
-
- // Malha conectada por vizinhos próximos, sem depender de outro modelo ou biblioteca.
- const edges=[];
+ const faceW=maxX-minX,faceH=maxY-minY;if(faceW<8||faceH<8)return;
+ ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+ // Linhas finas e poucas conexões, com opacidade baixa e brilho contido.
+ ctx.shadowColor="rgba(104,220,244,.24)";ctx.shadowBlur=1.5;
  for(let i=0;i<projected.length;i++){
   const a=projected[i],nearest=[];
-  for(let j=0;j<projected.length;j++){
-   if(i===j)continue;
+  for(let j=i+1;j<projected.length;j++){
    const b=projected[j],dx=(a.x-b.x)/width,dy=(a.y-b.y)/height,d=dx*dx+dy*dy;
-   if(d<.0022){nearest.push({j,d});}
+   if(d<.00135)nearest.push({j,d});
   }
   nearest.sort((a,b)=>a.d-b.d);
-  for(const n of nearest.slice(0,3))if(n.j>i)edges.push([i,n.j]);
+  for(const n of nearest.slice(0,2)){
+   const b=projected[n.j],depth=Math.max(0,Math.min(1,.5-(a.z+b.z)*1.5));
+   ctx.strokeStyle="rgba(115,218,239,"+(.13+depth*.13)+")";
+   ctx.lineWidth=.48;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  }
  }
- ctx.save();
- ctx.lineCap="round";ctx.lineJoin="round";
- ctx.shadowColor="rgba(42,220,255,.72)";ctx.shadowBlur=5;
- for(const [i,j] of edges){
-  const a=projected[i],b=projected[j],depth=Math.max(0,Math.min(1,.5-(a.z+b.z)*2));
-  ctx.strokeStyle="rgba(69,218,255,"+(.18+depth*.48)+")";
-  ctx.lineWidth=.55+depth*.45;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
- }
- ctx.shadowBlur=9;
+ // Poucos vértices pequenos, sem pontos brancos intensos.
+ ctx.shadowBlur=2;
  for(const p of projected){
-  const depth=Math.max(0,Math.min(1,.5-p.z*3));
-  ctx.fillStyle=depth>.58?"rgba(190,250,255,.98)":"rgba(54,207,255,.88)";
-  ctx.beginPath();ctx.arc(p.x,p.y,1+depth*.65,0,Math.PI*2);ctx.fill();
+  const alpha=Math.max(.28,Math.min(.52,.38-(p.z||0)*.7));
+  ctx.fillStyle="rgba(137,225,243,"+alpha+")";
+  ctx.beginPath();ctx.arc(p.x,p.y,.72,0,Math.PI*2);ctx.fill();
  }
- ctx.shadowBlur=0;
- // Halo técnico em torno da malha, sem desenhar uma máscara oval fixa sobre a imagem.
- ctx.strokeStyle="rgba(61,211,255,.22)";ctx.lineWidth=1;
- ctx.setLineDash([3,7]);ctx.beginPath();ctx.ellipse((minX+maxX)/2,(minY+maxY)/2,faceW*.57,faceH*.57,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
- // Varredura luminosa percorre a malha detectada.
- const phase=(performance.now()%2400)/2400;
- const scanY=minY+phase*faceH;
- const glow=ctx.createLinearGradient(0,scanY-9,0,scanY+9);
- glow.addColorStop(0,"rgba(53,213,255,0)");glow.addColorStop(.5,"rgba(105,238,255,.55)");glow.addColorStop(1,"rgba(53,213,255,0)");
- ctx.fillStyle=glow;ctx.fillRect(minX,scanY-9,faceW,18);
+ // Um traço de varredura muito sutil, sem faixa luminosa sobre o rosto.
+ const phase=(performance.now()%3600)/3600,scanY=minY+phase*faceH;
+ ctx.shadowBlur=0;ctx.strokeStyle="rgba(116,222,242,.16)";ctx.lineWidth=.65;
+ ctx.beginPath();ctx.moveTo(minX+faceW*.12,scanY);ctx.lineTo(maxX-faceW*.12,scanY);ctx.stroke();
  ctx.restore();
 }
 function startPadObserverLoop(){
