@@ -1147,7 +1147,7 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
     #010409!important;
 }
 #app .camera-stage.has-detected-face canvas{
-  filter:brightness(1.22) saturate(1.18) drop-shadow(0 0 13px rgba(67,185,218,.30))!important;
+  filter:brightness(1.08) saturate(1.10) drop-shadow(0 0 10px rgba(67,185,218,.22))!important;
 }
 #app .camera-stage.has-detected-face::before{
   background:
