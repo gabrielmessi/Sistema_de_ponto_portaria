@@ -809,12 +809,3 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 @media(prefers-reduced-motion:reduce){
   #app .camera-stage canvas{transition:none!important}
 }
-
-
-/* Rótulo preciso: a camada é uma projeção visual, não uma reconstrução biométrica 3D. */
-#app .camera-stage.has-detected-face::after{
-  content:"PROJEÇÃO HOLOGRÁFICA · ATIVA"!important;
-  color:rgba(157,230,247,.56)!important;
-  font:500 8px/1.2 "DM Sans",sans-serif!important;
-  letter-spacing:.14em!important;
-}
