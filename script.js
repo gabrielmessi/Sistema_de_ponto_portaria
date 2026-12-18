@@ -151,11 +151,11 @@ function drawLivenessLandmarks(result,observer){
   const diffuse=Math.max(0,Math.min(1,(nx*light.x+ny*light.y+nz*light.z)/normalLength));
   const depthTone=Math.max(0,Math.min(1,.5-item.depth*2.2));
   const specular=Math.pow(Math.max(0,1-Math.abs((a.x+b.x+d.x)/3-(cx-faceW*.22))/faceW),5)*.12;
-  const alpha=(.25+diffuse*.20+specular)*ease;
-  const red=Math.round(8+diffuse*23+depthTone*7),green=Math.round(48+diffuse*86+depthTone*18),blue=Math.round(78+diffuse*112+depthTone*28);
+  const alpha=(.19+diffuse*.13+specular*.55)*ease;
+  const red=Math.round(5+diffuse*14+depthTone*5),green=Math.round(31+diffuse*57+depthTone*12),blue=Math.round(52+diffuse*76+depthTone*18);
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();
   ctx.fillStyle="rgba("+red+","+green+","+blue+","+alpha+")";ctx.fill();
-  ctx.strokeStyle="rgba(124,224,248,"+((.018+diffuse*.052)*ease)+")";ctx.lineWidth=.46;ctx.stroke();
+  ctx.strokeStyle="rgba(104,190,218,"+((.008+diffuse*.021)*ease)+")";ctx.lineWidth=.38;ctx.stroke();
  }
  ctx.globalCompositeOperation="screen";
  const cheekLight=ctx.createRadialGradient(cx-faceW*(.28+yaw*.04),cy+faceH*.02,1,cx-faceW*.12,cy,faceW*.48);
@@ -166,18 +166,18 @@ function drawLivenessLandmarks(result,observer){
  ctx.fillStyle=bridge;ctx.fillRect(cx-faceW*.18,cy-faceH*.26,faceW*.36,faceH*.62);
  ctx.globalCompositeOperation="source-over";
  const lm=faceLandmarkerClass;
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYE,width,height,"rgba(191,245,255,"+(.52*ease)+")",.92);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYE,width,height,"rgba(156,218,235,"+(.31*ease)+")",.78);
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYE,width,height,"rgba(191,245,255,"+(.52*ease)+")",.92);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(113,211,240,"+(.31*ease)+")",.72);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(105,184,207,"+(.20*ease)+")",.62);
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYEBROW,width,height,"rgba(113,211,240,"+(.31*ease)+")",.72);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(178,236,252,"+(.43*ease)+")",.82);
- drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(146,222,246,"+(.24*ease)+")",.72);
- ctx.shadowColor="rgba(83,211,246,.62)";ctx.shadowBlur=16;
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(150,210,226,"+(.27*ease)+")",.70);
+ drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(124,190,211,"+(.15*ease)+")",.58);
+ ctx.shadowColor="rgba(69,171,199,.30)";ctx.shadowBlur=10;
  ctx.beginPath();contour.forEach((p,i)=>{const x=p.x*width,y=p.y*height;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
- ctx.closePath();ctx.strokeStyle="rgba(177,241,255,"+(.62*ease)+")";ctx.lineWidth=1.05;ctx.stroke();ctx.shadowBlur=0;
+ ctx.closePath();ctx.strokeStyle="rgba(139,207,225,"+(.32*ease)+")";ctx.lineWidth=.82;ctx.stroke();ctx.shadowBlur=0;
  if(reveal<1){
   const scanY=minY-faceH*.08+faceH*1.16*reveal,beam=ctx.createLinearGradient(0,scanY-19,0,scanY+19);
-  beam.addColorStop(0,"rgba(70,199,238,0)");beam.addColorStop(.5,"rgba(184,244,255,"+(.25*ease)+")");beam.addColorStop(1,"rgba(70,199,238,0)");
+  beam.addColorStop(0,"rgba(70,171,202,0)");beam.addColorStop(.5,"rgba(151,218,234,"+(.15*ease)+")");beam.addColorStop(1,"rgba(70,171,202,0)");
   ctx.fillStyle=beam;ctx.fillRect(minX,scanY-19,faceW,38);
  }
  ctx.restore();
