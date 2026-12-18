@@ -120,6 +120,56 @@ function drawLivenessLandmarks(result){
  const eyeMid=(xy(33).x+xy(263).x)/2,eyeSpan=Math.max(1,Math.abs(xy(263).x-xy(33).x));
  const yaw=Math.max(-1,Math.min(1,(xy(1).x-eyeMid)/(eyeSpan*.30)));
  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
+ // Extensão visual estimada para pescoço e início dos ombros.
+ // É uma continuação gráfica baseada na posição do queixo e na largura facial;
+ // não é uma nova detecção biométrica nem altera os pixels enviados ao PAD.
+ const chin=xy(152),neckTop=chin.y-faceH*.015,neckBottom=chin.y+faceH*.78;
+ const neckHalf=faceW*(.285-Math.min(.055,Math.abs(yaw)*.045));
+ const shoulderHalf=faceW*.66,neckCenter=chin.x+yaw*faceW*.035;
+ const neckPath=()=>{
+  ctx.beginPath();
+  ctx.moveTo(chin.x-faceW*.17,neckTop);
+  ctx.bezierCurveTo(neckCenter-neckHalf*.78,neckTop+faceH*.13,neckCenter-neckHalf*.94,neckTop+faceH*.38,neckCenter-neckHalf,neckBottom);
+  ctx.bezierCurveTo(neckCenter-neckHalf*1.12,neckBottom+faceH*.10,neckCenter-shoulderHalf*.82,neckBottom+faceH*.13,neckCenter-shoulderHalf,neckBottom+faceH*.25);
+  ctx.bezierCurveTo(neckCenter-shoulderHalf*.72,neckBottom+faceH*.39,neckCenter+shoulderHalf*.72,neckBottom+faceH*.39,neckCenter+shoulderHalf,neckBottom+faceH*.25);
+  ctx.bezierCurveTo(neckCenter+shoulderHalf*.82,neckBottom+faceH*.13,neckCenter+neckHalf*1.12,neckBottom+faceH*.10,neckCenter+neckHalf,neckBottom);
+  ctx.bezierCurveTo(neckCenter+neckHalf*.94,neckTop+faceH*.38,neckCenter+neckHalf*.78,neckTop+faceH*.13,chin.x+faceW*.17,neckTop);
+  ctx.closePath();
+ };
+ const neckGlow=ctx.createRadialGradient(neckCenter-faceW*.12,neckTop+faceH*.28,2,neckCenter,neckBottom+faceH*.18,faceW*.72);
+ neckGlow.addColorStop(0,"rgba(118,222,250,"+(.20*ease)+")");
+ neckGlow.addColorStop(.48,"rgba(34,124,164,"+(.16*ease)+")");
+ neckGlow.addColorStop(1,"rgba(3,20,34,0)");
+ neckPath();ctx.fillStyle=neckGlow;ctx.fill();
+ // Luz lateral suave para dar espessura sem transformar o pescoço em uma grade.
+ neckPath();ctx.strokeStyle="rgba(112,221,250,"+(.24*ease)+")";ctx.lineWidth=1.15;ctx.stroke();
+ ctx.save();neckPath();ctx.clip();
+ const neckShade=ctx.createLinearGradient(neckCenter-neckHalf,0,neckCenter+neckHalf,0);
+ neckShade.addColorStop(0,"rgba(3,19,32,"+(.28*ease)+")");
+ neckShade.addColorStop(.28,"rgba(86,191,222,"+(.035*ease)+")");
+ neckShade.addColorStop(.52,"rgba(174,238,250,"+(.085*ease)+")");
+ neckShade.addColorStop(.78,"rgba(50,143,174,"+(.035*ease)+")");
+ neckShade.addColorStop(1,"rgba(2,17,30,"+(.25*ease)+")");
+ ctx.fillStyle=neckShade;ctx.fillRect(neckCenter-shoulderHalf,neckTop,shoulderHalf*2,neckBottom-neckTop+faceH*.5);
+ // Reflexos anatômicos discretos no pescoço e nas clavículas.
+ ctx.beginPath();ctx.moveTo(neckCenter-neckHalf*.58,neckTop+faceH*.20);
+ ctx.bezierCurveTo(neckCenter-neckHalf*.48,neckTop+faceH*.48,neckCenter-neckHalf*.25,neckBottom-faceH*.02,neckCenter-faceW*.12,neckBottom+faceH*.20);
+ ctx.strokeStyle="rgba(145,230,248,"+(.16*ease)+")";ctx.lineWidth=Math.max(1,faceW*.009);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(neckCenter+neckHalf*.58,neckTop+faceH*.20);
+ ctx.bezierCurveTo(neckCenter+neckHalf*.48,neckTop+faceH*.48,neckCenter+neckHalf*.25,neckBottom-faceH*.02,neckCenter+faceW*.12,neckBottom+faceH*.20);
+ ctx.strokeStyle="rgba(145,230,248,"+(.12*ease)+")";ctx.lineWidth=Math.max(1,faceW*.008);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(neckCenter-faceW*.39,neckBottom+faceH*.24);
+ ctx.quadraticCurveTo(neckCenter-faceW*.18,neckBottom+faceH*.13,neckCenter,neckBottom+faceH*.25);
+ ctx.quadraticCurveTo(neckCenter+faceW*.18,neckBottom+faceH*.13,neckCenter+faceW*.39,neckBottom+faceH*.24);
+ ctx.strokeStyle="rgba(145,230,248,"+(.22*ease)+")";ctx.lineWidth=Math.max(.8,faceW*.006);ctx.stroke();
+ // Microbrilhos de baixa densidade, concentrados na transição para os ombros.
+ for(let n=0;n<22;n++){
+  const u=((n*37)%101)/100,v=((n*61+17)%97)/100;
+  const px=neckCenter+(u-.5)*shoulderHalf*1.65,py=neckTop+faceH*(.38+v*.82);
+  const insideShoulder=(py<neckBottom+faceH*.22)?Math.abs(px-neckCenter)<neckHalf*(.8+((py-neckTop)/Math.max(1,neckBottom-neckTop))*.42):Math.abs(px-neckCenter)<shoulderHalf*(1-(py-neckBottom-faceH*.22)/(faceH*.18));
+  if(insideShoulder){ctx.fillStyle="rgba(139,231,250,"+(.20*ease)+")";ctx.beginPath();ctx.arc(px,py,.65,0,Math.PI*2);ctx.fill();}
+ }
+ ctx.restore();ctx.restore();
  // Volume contínuo: a superfície inteira recebe luz, não apenas o contorno.
  const lightX=cx-yaw*faceW*.13-faceW*.12;
  const volume=ctx.createRadialGradient(lightX,cy-faceH*.18,faceW*.015,cx,cy,faceW*.78);
