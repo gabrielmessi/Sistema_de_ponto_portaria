@@ -809,3 +809,14 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 @media(prefers-reduced-motion:reduce){
   #app .camera-stage canvas{transition:none!important}
 }
+
+
+/* MALHA FACIAL 3D — superfície rastreada pelo Face Landmarker. */
+#app .camera-stage.has-detected-face canvas{filter:drop-shadow(0 0 10px rgba(82,205,239,.24))!important}
+#app .camera-stage.has-detected-face::after{
+ content:"MALHA FACIAL 3D · ATIVA"!important;
+ color:rgba(157,226,244,.50)!important;
+ font:500 8px/1.2 "DM Sans",sans-serif!important;
+ letter-spacing:.14em!important;
+}
+#app .camera-stage:not(.has-detected-face)::after{content:"AGUARDANDO ROSTO"!important}
