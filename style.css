@@ -1037,7 +1037,7 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 
 /* PORTARIA MOBILE · câmera em tela cheia e conferência manual em tela própria.
    Apenas apresentação/navegação; reconhecimento, PAD e registro permanecem inalterados. */
-@media(max-width:760px){
+@media(max-width:600px){
   #app.mobile-camera-mode,
   #app.mobile-manual-mode{
     position:fixed!important;inset:0!important;z-index:30!important;
