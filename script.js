@@ -340,7 +340,7 @@ function toast(text,error=false){const el=$("toast");el.textContent=text;el.clas
 function setMobileCameraView(view){
  const app=$("app");if(!app)return;
  app.classList.remove("mobile-camera-mode","mobile-manual-mode");
- if(!window.matchMedia("(max-width: 760px)").matches)return;
+ if(!window.matchMedia("(max-width: 600px)").matches)return;
  if(view==="camera")app.classList.add("mobile-camera-mode");
  if(view==="manual")app.classList.add("mobile-manual-mode");
 }
