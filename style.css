@@ -762,3 +762,18 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
  font-size:8px!important;
  letter-spacing:.12em!important;
 }
+
+
+/* Projeção humana 3D — acabamento visual da câmera, sem tocar no vídeo de análise. */
+#app .camera-stage::before{display:none!important}
+#app .camera-stage.has-detected-face::after{
+ content:"PROJEÇÃO FACIAL · ATIVA"!important;
+ left:14px!important;bottom:12px!important;top:auto!important;
+ transform:none!important;color:rgba(154,224,240,.46)!important;
+ font:500 8px/1.2 "DM Sans",sans-serif!important;letter-spacing:.14em!important;
+}
+#app .camera-stage.has-detected-face canvas{filter:drop-shadow(0 0 7px rgba(62,193,226,.18))!important}
+#app .camera-stage:not(.has-detected-face)::after{
+ color:rgba(148,205,220,.42)!important;
+ font:500 9px/1.2 "DM Sans",sans-serif!important;letter-spacing:.16em!important;
+}
