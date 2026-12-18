@@ -15,7 +15,7 @@ async function initPadObserver(){
  setPadObserverStatus("Preparando validação facial…");
  const [{FaceLandmarker,FilesetResolver},{PadEngine}]=await Promise.all([
   import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14"),
-  import(LIVENESS_ORIGIN+"/pad-engine.js?v=20261217-3")
+  import(LIVENESS_ORIGIN+"/pad-engine.js?v=20261218-memory-fix-1")
  ]);
  const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
  let landmarker;
