@@ -238,10 +238,10 @@ async function useDeviceLocation(){
    state.locationReady=false;renderDeviceLocation("Mudança não confirmada. Nenhuma marcação será liberada.");throw new Error("Confirme a nova localidade para continuar.");
   }
   state.location=found;state.locationReady=true;localStorage.setItem("ponto-portaria-location",JSON.stringify(found));
-  renderDeviceLocation("Localização confirmada. Município, UF, IBGE e coordenadas serão gravados em cada marcação.");
-  toast("Localização obrigatória confirmada.");return found;
+  renderDeviceLocation("GPS complementar atualizado neste aparelho da Portaria.");
+  toast("GPS complementar atualizado.");return found;
  }catch(error){
-  state.locationReady=false;renderDeviceLocation(error.message||"Localização obrigatória não confirmada.");
+  state.locationReady=false;renderDeviceLocation(error.message||"GPS complementar não atualizado.");
   toast(error.message||"Falha ao identificar a localização.",true);throw error;
  }finally{button.disabled=false;}
 }
@@ -257,8 +257,8 @@ async function start(user,profile,offline=false){
  $("dateLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
  updateNetworkStatus();await loadData();
  if(!offline&&navigator.onLine){subscribeRealtime();syncOfflineQueue().then(()=>loadData()).catch(e=>console.warn("Sincronização pendente:",e));}
- message("Localização obrigatória: confirme o local do dispositivo antes de iniciar as marcações.",true);
- $("cameraOverlayText").textContent="Aguardando localização obrigatória";$("cameraOverlay").classList.remove("hidden");
+ message("Portaria pronta. O GPS deste aparelho é complementar e não bloqueia marcações.",false);
+ $("cameraOverlayText").textContent="Aguardando câmera";$("cameraOverlay").classList.remove("hidden");
 }
 async function logout(){document.body.classList.remove("ponto-app-active");stopCamera();if(state.channel)await db.removeChannel(state.channel);await db.auth.signOut();state.user=null;$("app").classList.add("hidden");$("login").classList.remove("hidden")}
 function applyCachedSnapshot(cached){
