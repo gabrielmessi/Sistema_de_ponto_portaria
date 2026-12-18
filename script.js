@@ -151,11 +151,11 @@ function drawLivenessLandmarks(result,observer){
   const diffuse=Math.max(0,Math.min(1,(nx*light.x+ny*light.y+nz*light.z)/normalLength));
   const depthTone=Math.max(0,Math.min(1,.5-item.depth*2.2));
   const specular=Math.pow(Math.max(0,1-Math.abs((a.x+b.x+d.x)/3-(cx-faceW*.22))/faceW),5)*.12;
-  const alpha=(.19+diffuse*.14+specular*.40)*ease;
+  const alpha=(.27+diffuse*.18+specular*.48)*ease;
   const red=Math.round(3+diffuse*9+depthTone*3),green=Math.round(20+diffuse*34+depthTone*8),blue=Math.round(34+diffuse*50+depthTone*12);
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();
   ctx.fillStyle="rgba("+red+","+green+","+blue+","+alpha+")";ctx.fill();
-  ctx.strokeStyle="rgba(104,190,218,"+((.008+diffuse*.018)*ease)+")";ctx.lineWidth=.38;ctx.stroke();
+  ctx.strokeStyle="rgba(125,211,235,"+((.026+diffuse*.035)*ease)+")";ctx.lineWidth=.52;ctx.stroke();
  }
  ctx.globalCompositeOperation="screen";
  const cheekLight=ctx.createRadialGradient(cx-faceW*(.28+yaw*.04),cy+faceH*.02,1,cx-faceW*.12,cy,faceW*.48);
@@ -171,7 +171,13 @@ function drawLivenessLandmarks(result,observer){
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(105,184,207,"+(.10*ease)+")",.50);
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYEBROW,width,height,"rgba(113,211,240,"+(.16*ease)+")",.58);
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(150,210,226,"+(.23*ease)+")",.56);
- drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(124,190,211,"+(.08*ease)+")",.48);
+ drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(164,231,247,"+(.28*ease)+")",.82);
+ // Pontos de referência visuais: pequenos, nítidos e com contraste suficiente.
+ ctx.fillStyle="rgba(190,244,255,"+(.88*ease)+")";
+ for(let i=0;i<Math.min(points.length,468);i++){
+  const p=points[i];if(!p)continue;
+  ctx.beginPath();ctx.arc(p.x*width,p.y*height,Math.max(.85,Math.min(1.35,faceW/330)),0,Math.PI*2);ctx.fill();
+ }
  ctx.shadowColor="rgba(69,171,199,.14)";ctx.shadowBlur=7;
  ctx.beginPath();contour.forEach((p,i)=>{const x=p.x*width,y=p.y*height;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
  ctx.closePath();ctx.strokeStyle="rgba(139,207,225,"+(.17*ease)+")";ctx.lineWidth=.62;ctx.stroke();ctx.shadowBlur=0;
