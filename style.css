@@ -1008,3 +1008,28 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
   #app .camera-stage.has-detected-face::after,
   #app .camera-stage:not(.has-detected-face)::after{inset:8px!important;left:8px!important;right:8px!important;top:8px!important;bottom:8px!important}
 }
+
+
+/* ULTRON · atmosfera cinematográfica mais profunda e malha menos articulada. */
+#app .camera-stage{
+  background:
+    radial-gradient(ellipse 39% 54% at 50% 45%,rgba(15,48,64,.48) 0%,rgba(7,23,35,.48) 44%,rgba(2,8,15,.96) 100%),
+    radial-gradient(ellipse 78% 90% at 50% 50%,rgba(8,35,49,.22),transparent 70%),
+    #02070d!important;
+  border-color:rgba(91,157,181,.18)!important;
+  box-shadow:inset 0 0 110px rgba(0,0,0,.76),0 18px 48px rgba(0,0,0,.28)!important;
+}
+#app .camera-stage.has-detected-face{
+  background:
+    radial-gradient(ellipse 36% 52% at 50% 44%,rgba(16,52,68,.56) 0%,rgba(6,23,35,.70) 48%,rgba(1,5,11,.99) 100%),
+    #02070d!important;
+}
+#app .camera-stage::before{
+  background:
+    radial-gradient(ellipse 43% 60% at 50% 46%,transparent 38%,rgba(0,5,12,.16) 68%,rgba(0,3,8,.84) 100%),
+    linear-gradient(180deg,rgba(0,5,12,.18),transparent 20%,transparent 78%,rgba(0,4,10,.50))!important;
+}
+#app .camera-stage::after{opacity:.38!important;border-color:rgba(114,190,211,.075)!important}
+#app .camera-stage-hud{color:rgba(157,202,218,.52)!important}
+#app .camera-hud-mark{border-color:#6eaec2!important;box-shadow:0 0 8px rgba(93,174,199,.20)!important}
+#app .camera-hud-signal i{background:#72b9aa!important;box-shadow:0 0 7px rgba(114,185,170,.30)!important}
