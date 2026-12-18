@@ -151,7 +151,7 @@ function drawLivenessLandmarks(result,observer){
   const diffuse=Math.max(0,Math.min(1,(nx*light.x+ny*light.y+nz*light.z)/normalLength));
   const depthTone=Math.max(0,Math.min(1,.5-item.depth*2.2));
   const specular=Math.pow(Math.max(0,1-Math.abs((a.x+b.x+d.x)/3-(cx-faceW*.22))/faceW),5)*.12;
-  const alpha=(.13+diffuse*.10+specular*.55)*ease;
+  const alpha=(.25+diffuse*.20+specular)*ease;
   const red=Math.round(8+diffuse*23+depthTone*7),green=Math.round(48+diffuse*86+depthTone*18),blue=Math.round(78+diffuse*112+depthTone*28);
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();
   ctx.fillStyle="rgba("+red+","+green+","+blue+","+alpha+")";ctx.fill();
@@ -159,10 +159,10 @@ function drawLivenessLandmarks(result,observer){
  }
  ctx.globalCompositeOperation="screen";
  const cheekLight=ctx.createRadialGradient(cx-faceW*(.28+yaw*.04),cy+faceH*.02,1,cx-faceW*.12,cy,faceW*.48);
- cheekLight.addColorStop(0,"rgba(166,239,255,"+(.105*ease)+")");cheekLight.addColorStop(.32,"rgba(78,192,229,"+(.045*ease)+")");cheekLight.addColorStop(1,"rgba(25,108,151,0)");
+ cheekLight.addColorStop(0,"rgba(166,239,255,"+(.18*ease)+")");cheekLight.addColorStop(.32,"rgba(78,192,229,"+(.09*ease)+")");cheekLight.addColorStop(1,"rgba(25,108,151,0)");
  ctx.fillStyle=cheekLight;ctx.fillRect(minX,minY,faceW,faceH);
  const bridge=ctx.createLinearGradient(cx-faceW*.04,cy-faceH*.20,cx+faceW*.08,cy+faceH*.28);
- bridge.addColorStop(0,"rgba(160,238,255,0)");bridge.addColorStop(.48,"rgba(158,234,255,"+(.065*ease)+")");bridge.addColorStop(1,"rgba(70,177,215,0)");
+ bridge.addColorStop(0,"rgba(160,238,255,0)");bridge.addColorStop(.48,"rgba(158,234,255,"+(.12*ease)+")");bridge.addColorStop(1,"rgba(70,177,215,0)");
  ctx.fillStyle=bridge;ctx.fillRect(cx-faceW*.18,cy-faceH*.26,faceW*.36,faceH*.62);
  ctx.globalCompositeOperation="source-over";
  const lm=faceLandmarkerClass;
