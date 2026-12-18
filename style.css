@@ -635,3 +635,69 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 @media(max-width:760px){
   #app .camera-focus-frame{width:clamp(138px,43%,190px);height:clamp(178px,70%,235px)}
 }
+
+
+/* CÂMERA — acabamento premium, exclusivamente visual.
+   Nenhum filtro é aplicado ao vídeo de origem ou aos pixels usados pelo PAD. */
+#app .camera-stage{
+  isolation:isolate;
+  overflow:hidden;
+  background:#04131d!important;
+  border:1px solid rgba(79,179,218,.58)!important;
+  box-shadow:0 18px 48px rgba(4,32,46,.22),inset 0 0 0 1px rgba(225,242,250,.06);
+}
+#app .camera-stage video{z-index:0}
+#app .camera-stage canvas{
+  z-index:2!important;
+  filter:drop-shadow(0 0 3px rgba(79,221,255,.72));
+}
+#app .camera-stage::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse 43% 59% at 50% 44%,
+      rgba(2,12,20,0) 0%,
+      rgba(2,12,20,.025) 48%,
+      rgba(2,12,20,.20) 72%,
+      rgba(2,12,20,.66) 100%),
+    linear-gradient(180deg,rgba(2,12,20,.13),transparent 22%,transparent 76%,rgba(2,12,20,.30));
+}
+#app .camera-stage::before{
+  content:"";
+  position:absolute;
+  inset:13px;
+  z-index:4;
+  pointer-events:none;
+  opacity:.7;
+  background:
+    linear-gradient(#65ddf5,#65ddf5) left top/22px 1px no-repeat,
+    linear-gradient(#65ddf5,#65ddf5) left top/1px 22px no-repeat,
+    linear-gradient(#65ddf5,#65ddf5) right top/22px 1px no-repeat,
+    linear-gradient(#65ddf5,#65ddf5) right top/1px 22px no-repeat,
+    linear-gradient(#65ddf5,#65ddf5) left bottom/22px 1px no-repeat,
+    linear-gradient(#65ddf5,#65ddf5) left bottom/1px 22px no-repeat,
+    linear-gradient(#65ddf5,#65ddf5) right bottom/22px 1px no-repeat,
+    linear-gradient(#65ddf5,#65ddf5) right bottom/1px 22px no-repeat;
+}
+#app .camera-overlay{z-index:5}
+#app .camera-overlay:not(.hidden){
+  background:rgba(2,12,20,.82)!important;
+  backdrop-filter:blur(5px);
+  -webkit-backdrop-filter:blur(5px);
+}
+#app .camera-overlay .face-frame{
+  border-color:rgba(101,221,245,.82)!important;
+  box-shadow:0 0 28px rgba(79,221,255,.13),0 0 0 999px rgba(2,12,20,.18)!important;
+}
+#app .camera-overlay .face-frame i{border-color:#65ddf5!important}
+@media(max-width:760px){
+  #app .camera-stage::before{inset:9px}
+  #app .camera-stage::after{
+    background:
+      radial-gradient(ellipse 48% 62% at 50% 44%,transparent 0%,rgba(2,12,20,.04) 50%,rgba(2,12,20,.58) 100%),
+      linear-gradient(180deg,rgba(2,12,20,.12),transparent 24%,transparent 76%,rgba(2,12,20,.26));
+  }
+}
