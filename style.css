@@ -585,3 +585,53 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 #app .liveness-progress span{display:block;width:0;height:100%;border-radius:99px;background:#1786B4;transition:width .18s ease}
 #app #livenessChallengeResult{font-weight:700;color:#0F5E83}
 @media(max-width:760px){#app .liveness-challenge{padding:14px}}
+
+
+/* FOCO BIOMÉTRICO — camada exclusivamente visual.
+   Não aplica filtros ao vídeo/canvas nem altera os pixels analisados pelo reconhecimento/PAD. */
+#app .camera-stage{
+  isolation:isolate;
+  background:#020A12!important;
+}
+#app .camera-stage video{z-index:0}
+#app .camera-stage canvas{z-index:1}
+#app .camera-stage::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  background:radial-gradient(ellipse 31% 43% at 50% 47%,
+    rgba(2,10,18,0) 0 76%,
+    rgba(2,10,18,.18) 88%,
+    rgba(2,10,18,.78) 100%);
+}
+#app .camera-focus-frame{
+  position:absolute;
+  z-index:3;
+  left:50%;
+  top:47%;
+  width:clamp(148px,32%,220px);
+  height:clamp(190px,66%,285px);
+  transform:translate(-50%,-50%);
+  border:1px solid rgba(79,221,255,.42);
+  border-radius:48% 48% 43% 43% / 38% 38% 48% 48%;
+  box-shadow:0 0 22px rgba(34,211,238,.13),0 0 0 999px rgba(2,10,18,.58);
+  pointer-events:none;
+}
+#app .camera-focus-frame i{
+  position:absolute;
+  width:23px;
+  height:23px;
+  border-color:#55E5FF;
+  border-style:solid;
+  filter:drop-shadow(0 0 5px rgba(34,211,238,.55));
+}
+#app .camera-focus-frame i:nth-child(1){top:-1px;left:-1px;border-width:2px 0 0 2px;border-radius:9px 0 0}
+#app .camera-focus-frame i:nth-child(2){top:-1px;right:-1px;border-width:2px 2px 0 0;border-radius:0 9px 0 0}
+#app .camera-focus-frame i:nth-child(3){bottom:-1px;left:-1px;border-width:0 0 2px 2px;border-radius:0 0 0 9px}
+#app .camera-focus-frame i:nth-child(4){bottom:-1px;right:-1px;border-width:0 2px 2px 0;border-radius:0 0 9px}
+#app .camera-overlay{z-index:4}
+@media(max-width:760px){
+  #app .camera-focus-frame{width:clamp(138px,43%,190px);height:clamp(178px,70%,235px)}
+}
