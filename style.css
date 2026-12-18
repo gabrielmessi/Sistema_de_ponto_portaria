@@ -1121,3 +1121,20 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
     background:rgba(12,29,42,.72);color:#c2d9e3;font-weight:700;
   }
 }
+
+
+/* ULTRON — retorno à atmosfera mais escura e superfície menos luminosa. */
+#app .camera-stage{background:radial-gradient(ellipse 34% 48% at 50% 44%,rgba(7,24,35,.42) 0%,rgba(3,12,20,.72) 48%,#010409 100%),#010409!important;border-color:rgba(72,125,146,.12)!important;box-shadow:inset 0 0 140px rgba(0,0,0,.88),0 18px 48px rgba(0,0,0,.34)!important}
+#app .camera-stage.has-detected-face{background:radial-gradient(ellipse 32% 48% at 50% 44%,rgba(8,29,40,.46) 0%,rgba(3,12,20,.78) 50%,#010409 100%),#010409!important}
+#app .camera-stage::before{background:radial-gradient(ellipse 43% 60% at 50% 46%,transparent 34%,rgba(0,3,8,.24) 67%,rgba(0,0,4,.91) 100%),linear-gradient(180deg,rgba(0,2,7,.22),transparent 20%,transparent 78%,rgba(0,0,4,.58))!important}
+#app .camera-stage::after{opacity:.24!important;border-color:rgba(91,151,169,.055)!important}
+#app .camera-stage-hud{color:rgba(139,177,190,.38)!important}
+#app .camera-hud-mark{border-color:#507e8d!important;box-shadow:0 0 5px rgba(93,150,166,.12)!important}
+#app .camera-hud-signal i{background:#648f85!important;box-shadow:0 0 4px rgba(100,143,133,.16)!important}
+.manual-fallback-trigger{display:block;margin:0 auto 12px;padding:7px 12px;border:1px solid rgba(113,178,202,.16);border-radius:999px;background:rgba(5,14,22,.72);color:rgba(174,202,214,.72);font-size:10px;font-weight:600;letter-spacing:.025em}
+.manual-fallback-trigger span{margin-left:5px;color:rgba(126,183,201,.58)}
+@media(max-width:600px){
+ #app.mobile-camera-mode .manual-fallback-trigger{flex:0 0 auto;align-self:center;min-height:32px;margin:0 auto calc(env(safe-area-inset-bottom) + 10px);padding:6px 13px}
+ #app.mobile-camera-mode .camera-stage,#app.mobile-camera-mode .camera-panel{background:#010409!important}
+ #app.mobile-manual-mode .manual-fallback-trigger{display:none!important}
+}
