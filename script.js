@@ -151,33 +151,33 @@ function drawLivenessLandmarks(result,observer){
   const diffuse=Math.max(0,Math.min(1,(nx*light.x+ny*light.y+nz*light.z)/normalLength));
   const depthTone=Math.max(0,Math.min(1,.5-item.depth*2.2));
   const specular=Math.pow(Math.max(0,1-Math.abs((a.x+b.x+d.x)/3-(cx-faceW*.22))/faceW),5)*.12;
-  const alpha=(.19+diffuse*.13+specular*.55)*ease;
-  const red=Math.round(5+diffuse*14+depthTone*5),green=Math.round(31+diffuse*57+depthTone*12),blue=Math.round(52+diffuse*76+depthTone*18);
+  const alpha=(.11+diffuse*.075+specular*.28)*ease;
+  const red=Math.round(3+diffuse*9+depthTone*3),green=Math.round(20+diffuse*34+depthTone*8),blue=Math.round(34+diffuse*50+depthTone*12);
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();
   ctx.fillStyle="rgba("+red+","+green+","+blue+","+alpha+")";ctx.fill();
-  ctx.strokeStyle="rgba(104,190,218,"+((.008+diffuse*.021)*ease)+")";ctx.lineWidth=.38;ctx.stroke();
+  ctx.strokeStyle="rgba(104,190,218,"+((.004+diffuse*.010)*ease)+")";ctx.lineWidth=.38;ctx.stroke();
  }
  ctx.globalCompositeOperation="screen";
  const cheekLight=ctx.createRadialGradient(cx-faceW*(.28+yaw*.04),cy+faceH*.02,1,cx-faceW*.12,cy,faceW*.48);
- cheekLight.addColorStop(0,"rgba(166,239,255,"+(.18*ease)+")");cheekLight.addColorStop(.32,"rgba(78,192,229,"+(.09*ease)+")");cheekLight.addColorStop(1,"rgba(25,108,151,0)");
+ cheekLight.addColorStop(0,"rgba(166,239,255,"+(.085*ease)+")");cheekLight.addColorStop(.32,"rgba(78,192,229,"+(.045*ease)+")");cheekLight.addColorStop(1,"rgba(25,108,151,0)");
  ctx.fillStyle=cheekLight;ctx.fillRect(minX,minY,faceW,faceH);
  const bridge=ctx.createLinearGradient(cx-faceW*.04,cy-faceH*.20,cx+faceW*.08,cy+faceH*.28);
- bridge.addColorStop(0,"rgba(160,238,255,0)");bridge.addColorStop(.48,"rgba(158,234,255,"+(.12*ease)+")");bridge.addColorStop(1,"rgba(70,177,215,0)");
+ bridge.addColorStop(0,"rgba(160,238,255,0)");bridge.addColorStop(.48,"rgba(158,234,255,"+(.055*ease)+")");bridge.addColorStop(1,"rgba(70,177,215,0)");
  ctx.fillStyle=bridge;ctx.fillRect(cx-faceW*.18,cy-faceH*.26,faceW*.36,faceH*.62);
  ctx.globalCompositeOperation="source-over";
  const lm=faceLandmarkerClass;
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYE,width,height,"rgba(156,218,235,"+(.31*ease)+")",.78);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYE,width,height,"rgba(191,245,255,"+(.52*ease)+")",.92);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(105,184,207,"+(.20*ease)+")",.62);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYEBROW,width,height,"rgba(113,211,240,"+(.31*ease)+")",.72);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(150,210,226,"+(.27*ease)+")",.70);
- drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(124,190,211,"+(.15*ease)+")",.58);
- ctx.shadowColor="rgba(69,171,199,.30)";ctx.shadowBlur=10;
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYE,width,height,"rgba(156,218,235,"+(.16*ease)+")",.62);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYE,width,height,"rgba(191,245,255,"+(.25*ease)+")",.72);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(105,184,207,"+(.10*ease)+")",.50);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYEBROW,width,height,"rgba(113,211,240,"+(.16*ease)+")",.58);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(150,210,226,"+(.14*ease)+")",.56);
+ drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(124,190,211,"+(.08*ease)+")",.48);
+ ctx.shadowColor="rgba(69,171,199,.14)";ctx.shadowBlur=7;
  ctx.beginPath();contour.forEach((p,i)=>{const x=p.x*width,y=p.y*height;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
- ctx.closePath();ctx.strokeStyle="rgba(139,207,225,"+(.32*ease)+")";ctx.lineWidth=.82;ctx.stroke();ctx.shadowBlur=0;
+ ctx.closePath();ctx.strokeStyle="rgba(139,207,225,"+(.17*ease)+")";ctx.lineWidth=.62;ctx.stroke();ctx.shadowBlur=0;
  if(reveal<1){
   const scanY=minY-faceH*.08+faceH*1.16*reveal,beam=ctx.createLinearGradient(0,scanY-19,0,scanY+19);
-  beam.addColorStop(0,"rgba(70,171,202,0)");beam.addColorStop(.5,"rgba(151,218,234,"+(.15*ease)+")");beam.addColorStop(1,"rgba(70,171,202,0)");
+  beam.addColorStop(0,"rgba(70,171,202,0)");beam.addColorStop(.5,"rgba(151,218,234,"+(.075*ease)+")");beam.addColorStop(1,"rgba(70,171,202,0)");
   ctx.fillStyle=beam;ctx.fillRect(minX,scanY-19,faceW,38);
  }
  ctx.restore();
@@ -421,7 +421,7 @@ const ranked=[...perEmployee.values()].sort((a,b)=>a.distance-b.distance),best=r
 if(best&&best.distance<=.48&&margin>=.055){if(state.pendingMatch!==best.template.employee_id){state.pendingMatch=best.template.employee_id;state.pendingCount=0;if(state.padObserver){state.padObserver.engine.reset();state.padObserver.lastResult=null;state.padObserver.challenge=null;state.padObserver.challengeDone=false;state.padObserver.blinkStarted=false;setLivenessChallengeUI("Novo desafio","Identidade diferente detectada. Execute o novo desafio.",0,"Aguardando ação");}}state.pendingCount++;if(state.pendingCount<2){message("Rosto identificado. Confirmando…");return}const padDecision=getPadPunchDecision();if(padDecision==="pending"){message("Identidade reconhecida. Verificando vivacidade ("+(state.padObserver?.engine?.history?.length||0)+"/8 amostras)…");return}if(padDecision==="spoof"){state.padManualRequired=true;state.pendingMatch=null;state.pendingCount=0;showFallback("PAD detectou padrão compatível com apresentação não viva. Marcação automática rejeitada; faça conferência presencial antes de qualquer registro.");return}if(padDecision!=="live"){state.padManualRequired=true;state.pendingMatch=null;state.pendingCount=0;showFallback(padDecision==="unavailable"?"A validação de vivacidade está indisponível. Faça a conferência presencial.":"A validação de vivacidade ficou inconclusiva. Faça a conferência presencial.");return}state.pendingMatch=null;state.pendingCount=0;await registerPunch(best.template.employee_id,"face_match",best.distance);return}
 state.pendingMatch=null;state.pendingCount=0;showFallback("Não foi possível confirmar automaticamente. O responsável deve conferir a identidade.");
 }catch(e){console.error(e);if(String(e.message||"").toLowerCase().includes("5 minutos")||String(e.message||"").toLowerCase().includes("aguarde")){message(e.message,true);state.cooldownUntil=Date.now()+5000}else{message("Falha no reconhecimento. O responsável pode confirmar presencialmente.",true);showFallback("O reconhecimento apresentou uma falha. Faça a conferência presencial.")}}finally{state.scanning=false}}
-function showFallback(text){$("fallbackReason").textContent=text;$("fallbackPanel").classList.remove("hidden");setMobileCameraView("manual");message(text,true);state.cooldownUntil=Date.now()+4500}
+function showFallback(text){$("fallbackReason").textContent=text;$("fallbackPanel").classList.remove("hidden");const isPhone=window.matchMedia("(max-width: 600px)").matches;if(isPhone){$("manualFallbackButton").classList.remove("hidden");setMobileCameraView("camera");}else setMobileCameraView("manual");message(text,true);state.cooldownUntil=Date.now()+4500}
 async function registerPunch(employeeId,method,distance=null){
  const employee=state.employees.find(e=>e.id===employeeId);
  if(!employee)throw new Error("Colaborador não encontrado.");
@@ -452,14 +452,14 @@ async function registerPunch(employeeId,method,distance=null){
    await queueOfflinePunch(record);savedOffline=true;
   }else await loadData();
  }
- $("fallbackPanel").classList.add("hidden");$("fallbackForm").reset();setMobileCameraView("camera");
+ $("fallbackPanel").classList.add("hidden");$("fallbackForm").reset();$("manualFallbackButton").classList.add("hidden");setMobileCameraView("camera");
  message(next.label+" registrada: "+employee.full_name+(savedOffline?" · aguardando sincronização":""));
  $("cameraOverlay").classList.remove("hidden");$("cameraOverlayText").textContent=next.label+" registrada";
  state.cooldownUntil=Date.now()+2500;state.awaitingFaceClear=true;state.faceClearFrames=0;
  toast(savedOffline?next.label+" salva neste terminal. Sincronização pendente.":next.label+" registrada para "+employee.full_name+".");
 }
 async function confirmFallback(ev){ev.preventDefault();const employeeId=$("fallbackEmployee").value;if(!employeeId||!$("fallbackConfirm").checked)return;const b=$("fallbackSubmit");busy(b,true,"Confirmar e registrar ponto →");try{await registerPunch(employeeId,"manual_confirm",null)}catch(e){console.error(e);toast(e.message||"Não foi possível registrar o ponto.",true)}finally{busy(b,false,"Confirmar e registrar ponto →")}}
-async function boot(){$("retryBlockedOffline")?.addEventListener("click",retryBlockedOfflineQueue);$("useDeviceLocation").addEventListener("click",async()=>{try{await useDeviceLocation();if(!state.stream)await startCamera();}catch(e){message(e.message||"Localização obrigatória não confirmada.",true);}});$("loginForm").addEventListener("submit",login);$("logout").addEventListener("click",logout);$("refresh").addEventListener("click",async()=>{try{if(navigator.onLine)await syncOfflineQueue();await loadData();}catch(e){toast(e.message,true)}});$("enableCamera").addEventListener("click",startCamera);$("fallbackForm").addEventListener("submit",confirmFallback);$("returnToCamera").addEventListener("click",()=>{$("fallbackPanel").classList.add("hidden");setMobileCameraView("camera");message("Câmera ativa. Posicione o rosto para continuar.");});$("cameraOverlayText").textContent="Aguardando câmera";updateNetworkStatus();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Cache offline indisponível:",e));window.addEventListener("online",async()=>{updateNetworkStatus();if(!state.user)return;try{await gateProfile(state.user);subscribeRealtime();await syncOfflineQueue();await loadData();}catch(e){console.warn("Reconexão pendente:",e);toast("Conexão voltou, mas a sessão precisa ser validada.",true);}});window.addEventListener("offline",updateNetworkStatus);const {data:{session}}=await db.auth.getSession();if(session){try{if(navigator.onLine)await start(session.user,await gateProfile(session.user));else{const cached=await readSnapshot(session.user.id);if(!cached)throw new Error("Conecte à internet uma vez para preparar este terminal para uso offline.");await start(session.user,cached.profile,true);}}catch(e){$("loginMessage").textContent=e.message||"Acesso não autorizado.";}}}
+async function boot(){$("retryBlockedOffline")?.addEventListener("click",retryBlockedOfflineQueue);$("useDeviceLocation").addEventListener("click",async()=>{try{await useDeviceLocation();if(!state.stream)await startCamera();}catch(e){message(e.message||"Localização obrigatória não confirmada.",true);}});$("loginForm").addEventListener("submit",login);$("logout").addEventListener("click",logout);$("refresh").addEventListener("click",async()=>{try{if(navigator.onLine)await syncOfflineQueue();await loadData();}catch(e){toast(e.message,true)}});$("enableCamera").addEventListener("click",startCamera);$("fallbackForm").addEventListener("submit",confirmFallback);$("manualFallbackButton").addEventListener("click",()=>{if(window.matchMedia("(max-width: 600px)").matches){$("fallbackPanel").classList.remove("hidden");setMobileCameraView("manual");}});$("returnToCamera").addEventListener("click",()=>{$("fallbackPanel").classList.add("hidden");setMobileCameraView("camera");message("Câmera ativa. Posicione o rosto para continuar.");});$("cameraOverlayText").textContent="Aguardando câmera";updateNetworkStatus();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(e=>console.warn("Cache offline indisponível:",e));window.addEventListener("online",async()=>{updateNetworkStatus();if(!state.user)return;try{await gateProfile(state.user);subscribeRealtime();await syncOfflineQueue();await loadData();}catch(e){console.warn("Reconexão pendente:",e);toast("Conexão voltou, mas a sessão precisa ser validada.",true);}});window.addEventListener("offline",updateNetworkStatus);const {data:{session}}=await db.auth.getSession();if(session){try{if(navigator.onLine)await start(session.user,await gateProfile(session.user));else{const cached=await readSnapshot(session.user.id);if(!cached)throw new Error("Conecte à internet uma vez para preparar este terminal para uso offline.");await start(session.user,cached.profile,true);}}catch(e){$("loginMessage").textContent=e.message||"Acesso não autorizado.";}}}
 document.addEventListener("DOMContentLoaded",()=>boot().catch(e=>{console.error(e);toast("Falha ao iniciar a Portaria.",true)}));
 
 /* Alternância de tema persistente: claro / escuro */
