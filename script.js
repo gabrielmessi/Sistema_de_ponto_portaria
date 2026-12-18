@@ -117,14 +117,6 @@ function drawLivenessLandmarks(result){
  const side=-Math.sign(yaw||.001);
  const pathFrom=(arr)=>{ctx.beginPath();arr.forEach((p,i)=>{if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();};
  const strokeCurve=(ids,alpha,widthPx)=>{ctx.beginPath();ids.forEach((id,i)=>{const p=xy(id);if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.strokeStyle="rgba(159,235,255,"+(alpha*ease)+")";ctx.lineWidth=widthPx;ctx.stroke();};
- const insideFace=(x,y)=>{
-  let hit=false;
-  for(let i=0,j=contour.length-1;i<contour.length;j=i++){
-   const a=contour[i],b=contour[j];
-   if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))hit=!hit;
-  }
-  return hit;
- };
  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
  // Silhueta volumétrica: camadas discretas criam espessura sem uma moldura rígida.
  ctx.save();
@@ -178,7 +170,6 @@ function drawLivenessLandmarks(result){
  // Ponte nasal e arco do lábio ganham brilho muito discreto.
  ctx.beginPath();ctx.moveTo(xy(6).x,xy(6).y);ctx.quadraticCurveTo(xy(1).x+side*faceW*.025,xy(1).y+faceH*.12,xy(2).x,xy(2).y);
  ctx.strokeStyle="rgba(205,247,255,"+(.24*ease)+")";ctx.lineWidth=1.1;ctx.stroke();
- ctx.restore();
  // Pescoço e ombros formam uma continuação coerente da cabeça, não uma placa retangular.
  const chin=xy(152),neckTop=chin.y-faceH*.012,neckBottom=chin.y+faceH*.74;
  const neckCenter=chin.x+yaw*faceW*.035;
