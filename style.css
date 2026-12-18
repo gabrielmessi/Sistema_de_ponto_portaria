@@ -777,3 +777,35 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
  color:rgba(148,205,220,.42)!important;
  font:500 9px/1.2 "DM Sans",sans-serif!important;letter-spacing:.16em!important;
 }
+
+
+/* PROJEÇÃO NANOTECNOLÓGICA — acabamento exclusivamente visual da câmera.
+   O vídeo original e os dados usados pelo reconhecimento/PAD permanecem intactos. */
+#app .camera-stage{
+  background:#01040a!important;
+  border-color:rgba(79,205,245,.24)!important;
+  box-shadow:inset 0 0 70px rgba(0,0,0,.96),0 16px 44px rgba(0,0,0,.24)!important;
+}
+#app .camera-stage.has-detected-face{
+  background:radial-gradient(ellipse at 50% 48%,#071a2a 0%,#020812 57%,#010308 100%)!important;
+}
+#app .camera-stage.has-detected-face canvas{
+  opacity:1!important;
+  filter:drop-shadow(0 0 5px rgba(65,195,239,.22))!important;
+}
+#app .camera-stage:not(.has-detected-face) canvas{opacity:0!important}
+#app .camera-stage:not(.has-detected-face)::after{
+  content:"AGUARDANDO DETECÇÃO";
+  color:rgba(122,198,220,.38)!important;
+  font:500 8px/1.2 "DM Sans",sans-serif!important;
+  letter-spacing:.18em!important;
+}
+#app .camera-stage.has-detected-face::after{
+  content:"RECONSTRUÇÃO FACIAL · ATIVA"!important;
+  color:rgba(137,220,242,.46)!important;
+  font:500 8px/1.2 "DM Sans",sans-serif!important;
+  letter-spacing:.13em!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #app .camera-stage canvas{transition:none!important}
+}
