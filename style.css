@@ -750,3 +750,15 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
  #app .camera-stage{min-height:235px!important}
  #app .camera-stage:not(.has-detected-face)::after{font-size:8px;letter-spacing:.15em}
 }
+
+
+/* Refinamento do holograma facial — somente aparência da câmera. */
+#app .camera-stage canvas{filter:none!important}
+#app .camera-stage.has-detected-face{
+ background:radial-gradient(ellipse at 50% 46%,#061522 0%,#020912 58%,#010308 100%)!important;
+}
+#app .camera-stage.has-detected-face::after{
+ color:rgba(137,211,230,.48)!important;
+ font-size:8px!important;
+ letter-spacing:.12em!important;
+}
