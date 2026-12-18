@@ -120,26 +120,27 @@ function drawLivenessLandmarks(result,observer){
  const ctx=canvas.getContext("2d");if(!ctx)return;
  ctx.clearRect(0,0,width,height);
  const points=result.faceLandmarks?.[0],stage=canvas.closest(".camera-stage");
- if(!points){stage?.classList.remove("has-detected-face");if(stage)delete stage.dataset.projectionStartedAt;return;}
+ if(!points||points.length<468){stage?.classList.remove("has-detected-face");if(stage)delete stage.dataset.projectionStartedAt;return;}
  if(!stage?.classList.contains("has-detected-face")){stage?.classList.add("has-detected-face");if(stage)stage.dataset.projectionStartedAt=String(performance.now());}
- if(points.length<468)return;
  const now=performance.now(),started=Number(stage?.dataset.projectionStartedAt||now);
- const reveal=Math.max(0,Math.min(1,(now-started)/780)),ease=1-Math.pow(1-reveal,3);
+ const reveal=Math.max(0,Math.min(1,(now-started)/920)),ease=1-Math.pow(1-reveal,3);
  const faceLandmarkerClass=observer?.landmarker?.constructor;
  const mesh=observer?.meshTriangles?.length?observer.meshTriangles:(observer.meshTriangles=buildFaceMeshTriangles(faceLandmarkerClass?.FACE_LANDMARKS_TESSELATION));
  if(!mesh?.length)return;
  const outline=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
- const contour=outline.map(i=>points[i]).filter(Boolean);
- if(contour.length<20)return;
+ const contour=outline.map(i=>points[i]).filter(Boolean);if(contour.length<20)return;
  let minX=width,maxX=0,minY=height,maxY=0;
  for(const p of contour){const x=p.x*width,y=p.y*height;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);}
  const faceW=maxX-minX,faceH=maxY-minY;if(faceW<8||faceH<8)return;
  const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
- const vertices=points.map(p=>({x:p.x*width,y:p.y*height,z:(p.z||0)*width*.92}));
- const lm=faceLandmarkerClass;
+ const vertices=points.map(p=>({x:p.x*width,y:p.y*height,z:(p.z||0)*width*.96}));
+ const yaw=Math.max(-1,Math.min(1,(points[1].x-(points[33].x+points[263].x)/2)/Math.max(.001,Math.abs(points[263].x-points[33].x)*.30)));
  ctx.save();ctx.lineJoin="round";ctx.lineCap="round";
  ctx.beginPath();contour.forEach((p,i)=>{const x=p.x*width,y=p.y*height;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.closePath();ctx.clip();
- const light={x:-.34,y:-.48,z:.81};
+ const aura=ctx.createRadialGradient(cx-faceW*(.10+yaw*.05),cy-faceH*.20,faceW*.04,cx,cy,faceW*.76);
+ aura.addColorStop(0,"rgba(51,177,218,"+(.16*ease)+")");aura.addColorStop(.42,"rgba(17,91,132,"+(.10*ease)+")");aura.addColorStop(1,"rgba(1,9,20,0)");
+ ctx.fillStyle=aura;ctx.fillRect(minX,minY,faceW,faceH);
+ const light={x:-.38,y:-.48,z:.79};
  const ordered=mesh.map(t=>({t,depth:(vertices[t[0]].z+vertices[t[1]].z+vertices[t[2]].z)/3})).sort((a,b)=>a.depth-b.depth);
  for(const item of ordered){
   const a=vertices[item.t[0]],b=vertices[item.t[1]],d=vertices[item.t[2]];if(!a||!b||!d)continue;
@@ -148,39 +149,39 @@ function drawLivenessLandmarks(result,observer){
   if(nz<0){nx=-nx;ny=-ny;nz=-nz;}
   const normalLength=Math.hypot(nx,ny,nz)||1;
   const diffuse=Math.max(0,Math.min(1,(nx*light.x+ny*light.y+nz*light.z)/normalLength));
-  const depthTone=Math.max(0,Math.min(1,.5-item.depth*2.4));
-  const alpha=(.29+diffuse*.18)*ease;
-  const red=Math.round(15+diffuse*17+depthTone*5),green=Math.round(74+diffuse*72+depthTone*13),blue=Math.round(105+diffuse*88+depthTone*18);
+  const depthTone=Math.max(0,Math.min(1,.5-item.depth*2.2));
+  const specular=Math.pow(Math.max(0,1-Math.abs((a.x+b.x+d.x)/3-(cx-faceW*.22))/faceW),5)*.12;
+  const alpha=(.25+diffuse*.20+specular)*ease;
+  const red=Math.round(8+diffuse*23+depthTone*7),green=Math.round(48+diffuse*86+depthTone*18),blue=Math.round(78+diffuse*112+depthTone*28);
   ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(d.x,d.y);ctx.closePath();
   ctx.fillStyle="rgba("+red+","+green+","+blue+","+alpha+")";ctx.fill();
-  ctx.strokeStyle="rgba(117,220,245,"+((.025+diffuse*.045)*ease)+")";ctx.lineWidth=.42;ctx.stroke();
+  ctx.strokeStyle="rgba(124,224,248,"+((.018+diffuse*.052)*ease)+")";ctx.lineWidth=.46;ctx.stroke();
  }
  ctx.globalCompositeOperation="screen";
- const yaw=Math.max(-1,Math.min(1,(points[1].x-(points[33].x+points[263].x)/2)/Math.max(.001,Math.abs(points[263].x-points[33].x)*.30)));
- const highlightX=cx-faceW*(.23+yaw*.07),highlightY=cy-faceH*.22;
- const highlight=ctx.createRadialGradient(highlightX,highlightY,1,highlightX,highlightY,faceW*.62);
- highlight.addColorStop(0,"rgba(174,245,255,"+(.22*ease)+")");highlight.addColorStop(.24,"rgba(89,202,235,"+(.10*ease)+")");highlight.addColorStop(.62,"rgba(40,132,174,"+(.035*ease)+")");highlight.addColorStop(1,"rgba(18,77,112,0)");
- ctx.fillStyle=highlight;ctx.fillRect(minX,minY,faceW,faceH);
- const shadow=ctx.createRadialGradient(cx+yaw*faceW*.2,cy+faceH*.1,faceW*.08,cx,cy,faceW*.72);
- shadow.addColorStop(0,"rgba(0,8,20,0)");shadow.addColorStop(.72,"rgba(0,8,20,"+(.05*ease)+")");shadow.addColorStop(1,"rgba(0,5,15,"+(.28*ease)+")");
- ctx.fillStyle=shadow;ctx.fillRect(minX,minY,faceW,faceH);ctx.globalCompositeOperation="source-over";
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYE,width,height,"rgba(174,239,255,"+(.48*ease)+")",.9);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYE,width,height,"rgba(174,239,255,"+(.48*ease)+")",.9);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(111,206,235,"+(.30*ease)+")",.75);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYEBROW,width,height,"rgba(111,206,235,"+(.30*ease)+")",.75);
- drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(164,231,249,"+(.44*ease)+")",.8);
- drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(138,220,245,"+(.22*ease)+")",.72);
- ctx.shadowColor="rgba(88,210,245,.55)";ctx.shadowBlur=12;ctx.beginPath();
- contour.forEach((p,i)=>{const x=p.x*width,y=p.y*height;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
- ctx.closePath();ctx.strokeStyle="rgba(161,235,250,"+(.72*ease)+")";ctx.lineWidth=1.15;ctx.stroke();ctx.shadowBlur=0;
+ const cheekLight=ctx.createRadialGradient(cx-faceW*(.28+yaw*.04),cy+faceH*.02,1,cx-faceW*.12,cy,faceW*.48);
+ cheekLight.addColorStop(0,"rgba(166,239,255,"+(.18*ease)+")");cheekLight.addColorStop(.32,"rgba(78,192,229,"+(.09*ease)+")");cheekLight.addColorStop(1,"rgba(25,108,151,0)");
+ ctx.fillStyle=cheekLight;ctx.fillRect(minX,minY,faceW,faceH);
+ const bridge=ctx.createLinearGradient(cx-faceW*.04,cy-faceH*.20,cx+faceW*.08,cy+faceH*.28);
+ bridge.addColorStop(0,"rgba(160,238,255,0)");bridge.addColorStop(.48,"rgba(158,234,255,"+(.12*ease)+")");bridge.addColorStop(1,"rgba(70,177,215,0)");
+ ctx.fillStyle=bridge;ctx.fillRect(cx-faceW*.18,cy-faceH*.26,faceW*.36,faceH*.62);
+ ctx.globalCompositeOperation="source-over";
+ const lm=faceLandmarkerClass;
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYE,width,height,"rgba(191,245,255,"+(.52*ease)+")",.92);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYE,width,height,"rgba(191,245,255,"+(.52*ease)+")",.92);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(113,211,240,"+(.31*ease)+")",.72);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYEBROW,width,height,"rgba(113,211,240,"+(.31*ease)+")",.72);
+ drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(178,236,252,"+(.43*ease)+")",.82);
+ drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(146,222,246,"+(.24*ease)+")",.72);
+ ctx.shadowColor="rgba(83,211,246,.62)";ctx.shadowBlur=16;
+ ctx.beginPath();contour.forEach((p,i)=>{const x=p.x*width,y=p.y*height;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+ ctx.closePath();ctx.strokeStyle="rgba(177,241,255,"+(.62*ease)+")";ctx.lineWidth=1.05;ctx.stroke();ctx.shadowBlur=0;
  if(reveal<1){
-  const scanY=minY-faceH*.08+faceH*1.16*reveal,beam=ctx.createLinearGradient(0,scanY-16,0,scanY+16);
-  beam.addColorStop(0,"rgba(70,199,238,0)");beam.addColorStop(.5,"rgba(166,239,255,"+(.20*ease)+")");beam.addColorStop(1,"rgba(70,199,238,0)");
-  ctx.fillStyle=beam;ctx.fillRect(minX,scanY-16,faceW,32);
+  const scanY=minY-faceH*.08+faceH*1.16*reveal,beam=ctx.createLinearGradient(0,scanY-19,0,scanY+19);
+  beam.addColorStop(0,"rgba(70,199,238,0)");beam.addColorStop(.5,"rgba(184,244,255,"+(.25*ease)+")");beam.addColorStop(1,"rgba(70,199,238,0)");
+  ctx.fillStyle=beam;ctx.fillRect(minX,scanY-19,faceW,38);
  }
  ctx.restore();
 }
-
 function startPadObserverLoop(){
  const observer=state.padObserver;if(!observer||!state.stream)return;
  const loop=()=>{

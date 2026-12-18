@@ -820,3 +820,173 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
  letter-spacing:.14em!important;
 }
 #app .camera-stage:not(.has-detected-face)::after{content:"AGUARDANDO ROSTO"!important}
+
+
+/* ULTRON · CINEMATIC SPATIAL CAMERA
+   Camada exclusivamente visual. Não filtra o vídeo de origem nem altera o PAD. */
+#app .camera-panel{
+  position:relative;
+  overflow:hidden;
+  padding:clamp(16px,2.2vw,26px)!important;
+  border:1px solid rgba(87,154,183,.24)!important;
+  border-radius:24px!important;
+  background:linear-gradient(145deg,#101c29 0%,#0a121d 58%,#080f18 100%)!important;
+  box-shadow:0 24px 64px rgba(2,12,22,.13),inset 0 1px 0 rgba(255,255,255,.045)!important;
+}
+#app .camera-panel>.panel-head{
+  align-items:center;
+  margin-bottom:18px!important;
+}
+#app .camera-panel>.panel-head h2{
+  color:#edf7fc!important;
+  font-family:"Manrope",sans-serif;
+  font-size:clamp(19px,2vw,24px)!important;
+  letter-spacing:-.045em;
+}
+#app .camera-panel>.panel-head p{color:#8ea6b8!important}
+#app .camera-panel>.panel-head .step{color:#72cce8!important;letter-spacing:.19em}
+#app .camera-panel>.panel-head .live{
+  border:1px solid rgba(104,226,204,.25)!important;
+  border-radius:999px!important;
+  padding:7px 11px!important;
+  background:rgba(42,160,133,.10)!important;
+  color:#8ee6d2!important;
+  letter-spacing:.14em;
+}
+#app .camera-stage{
+  position:relative!important;
+  isolation:isolate;
+  width:100%;
+  min-height:0!important;
+  aspect-ratio:4/3;
+  overflow:hidden!important;
+  border:1px solid rgba(112,202,229,.25)!important;
+  border-radius:21px!important;
+  background:
+    radial-gradient(ellipse 54% 65% at 50% 46%,rgba(12,54,76,.72) 0%,rgba(5,21,34,.72) 45%,rgba(2,8,16,.98) 100%),
+    #02070d!important;
+  box-shadow:inset 0 0 80px rgba(0,0,0,.72),0 16px 42px rgba(0,0,0,.22)!important;
+}
+#app .camera-stage video{
+  position:absolute!important;inset:0!important;
+  width:100%!important;height:100%!important;max-height:none!important;
+  opacity:0!important;visibility:visible!important;
+}
+#app .camera-stage canvas{
+  position:absolute!important;inset:0!important;
+  display:block!important;width:100%!important;height:100%!important;
+  z-index:2!important;opacity:0!important;pointer-events:none!important;
+  transform:scaleX(-1);
+  filter:none!important;
+  transition:opacity .48s ease!important;
+}
+#app .camera-stage.has-detected-face{
+  background:
+    radial-gradient(ellipse 48% 64% at 50% 48%,#0a2638 0%,#04121f 52%,#01050b 100%)!important;
+}
+#app .camera-stage.has-detected-face canvas{opacity:1!important}
+#app .camera-stage::before{
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:
+    radial-gradient(ellipse 47% 65% at 50% 48%,transparent 43%,rgba(0,5,12,.12) 72%,rgba(0,3,8,.78) 100%),
+    linear-gradient(180deg,rgba(0,5,12,.22),transparent 18%,transparent 78%,rgba(0,4,10,.42));
+}
+#app .camera-stage::after{
+  content:"";position:absolute;inset:12px;z-index:3;pointer-events:none;
+  border:1px solid rgba(114,206,232,.10);border-radius:13px;
+  background:
+    linear-gradient(#8bdcf2,#8bdcf2) left top/20px 1px no-repeat,
+    linear-gradient(#8bdcf2,#8bdcf2) left top/1px 20px no-repeat,
+    linear-gradient(#8bdcf2,#8bdcf2) right top/20px 1px no-repeat,
+    linear-gradient(#8bdcf2,#8bdcf2) right top/1px 20px no-repeat,
+    linear-gradient(#8bdcf2,#8bdcf2) left bottom/20px 1px no-repeat,
+    linear-gradient(#8bdcf2,#8bdcf2) left bottom/1px 20px no-repeat,
+    linear-gradient(#8bdcf2,#8bdcf2) right bottom/20px 1px no-repeat,
+    linear-gradient(#8bdcf2,#8bdcf2) right bottom/1px 20px no-repeat;
+  opacity:.56;
+}
+#app .camera-stage-hud{
+  position:absolute;inset:0;z-index:4;pointer-events:none;
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:clamp(17px,2.5vw,27px);
+  color:rgba(178,221,236,.64);
+  font:600 8px/1.2 "DM Sans",sans-serif;
+  letter-spacing:.17em;text-transform:uppercase;
+}
+#app .camera-hud-top,#app .camera-hud-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#app .camera-hud-brand{display:flex;align-items:center;gap:9px}
+#app .camera-hud-mark{width:7px;height:7px;border:1px solid #80d9ef;border-radius:50%;box-shadow:0 0 10px rgba(93,211,241,.36)}
+#app .camera-hud-signal{display:flex;align-items:center;gap:7px}
+#app .camera-hud-signal i{width:5px;height:5px;border-radius:50%;background:#7de0cb;box-shadow:0 0 9px rgba(125,224,203,.55)}
+#app .camera-hud-bottom span:last-child{color:rgba(140,212,233,.48)}
+#app .camera-stage.has-detected-face .camera-hud-signal i{animation:ultronSignal 2.2s ease-in-out infinite}
+#app .camera-overlay{
+  position:absolute!important;inset:0!important;z-index:6!important;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;
+  background:rgba(1,7,14,.86)!important;color:#d9f4fc!important;
+}
+#app .camera-overlay.hidden{display:none!important}
+#app .camera-overlay .face-frame{
+  width:clamp(116px,22%,176px)!important;height:clamp(150px,48%,216px)!important;
+  border:1px solid rgba(116,218,241,.34)!important;
+  border-radius:48% 48% 44% 44% / 39% 39% 48% 48%!important;
+  box-shadow:0 0 35px rgba(74,191,225,.10),inset 0 0 30px rgba(74,191,225,.045)!important;
+}
+#app .camera-overlay .face-frame i{border-color:#8bdcf2!important}
+#app #cameraOverlayText{
+  color:rgba(193,228,239,.72)!important;
+  font:600 9px/1.4 "DM Sans",sans-serif!important;
+  letter-spacing:.2em;text-transform:uppercase;text-align:center;
+}
+#app .camera-stage.has-detected-face .camera-stage-hud{color:rgba(188,229,241,.72)}
+#app .camera-stage:not(.has-detected-face) .camera-hud-signal i{background:#8aa6b6;box-shadow:none}
+#app .liveness-challenge{
+  position:relative;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:8px 18px;align-items:center;
+  margin-top:14px!important;padding:17px 19px!important;
+  border:1px solid rgba(104,163,191,.19)!important;
+  border-radius:17px!important;
+  background:linear-gradient(120deg,rgba(18,36,51,.96),rgba(11,24,36,.96))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+#app .liveness-challenge-head{display:flex;flex-direction:column;gap:6px;min-width:0}
+#app .liveness-challenge-head .step{color:#76c8e3!important;letter-spacing:.16em}
+#app .liveness-challenge-head strong{color:#e8f5fa!important;font:700 15px/1.25 "Manrope",sans-serif!important}
+#app .liveness-challenge>p{grid-column:1/-1;margin:0!important;color:#91aabd!important;font-size:11px!important;line-height:1.5}
+#app .liveness-progress{grid-column:1/-1;height:4px!important;border-radius:9px!important;background:rgba(128,172,192,.16)!important}
+#app .liveness-progress span{background:linear-gradient(90deg,#55b9df,#9de9f5)!important;box-shadow:0 0 12px rgba(89,200,231,.3);transition:width .22s ease}
+#app #livenessChallengeResult{grid-column:2;grid-row:1;margin:0!important;color:#91d9e9!important;font-size:9px!important;letter-spacing:.12em;text-transform:uppercase;text-align:right}
+#app .camera-controls{
+  display:grid;grid-template-columns:1fr auto;gap:8px 16px;align-items:center;
+  margin-top:14px;
+}
+#app .camera-controls .scan-status,#app .camera-controls .liveness-status{
+  margin:0!important;color:#91aabd!important;font-size:11px!important;line-height:1.5;
+}
+#app .camera-controls .scan-status{grid-column:1/-1}
+#app .camera-controls .liveness-status{grid-column:1}
+#app #enableCamera{
+  grid-column:2;grid-row:2;
+  min-height:43px;padding:0 20px!important;border:1px solid rgba(113,213,238,.36)!important;
+  border-radius:12px!important;background:linear-gradient(135deg,#17617e,#10445f)!important;
+  color:#effbff!important;font-weight:700;letter-spacing:.02em;
+  box-shadow:0 8px 22px rgba(4,47,68,.25),inset 0 1px 0 rgba(255,255,255,.10)!important;
+}
+#app #enableCamera:hover{filter:brightness(1.1)}
+@keyframes ultronSignal{0%,100%{opacity:.55;box-shadow:0 0 4px rgba(125,224,203,.25)}50%{opacity:1;box-shadow:0 0 11px rgba(125,224,203,.72)}}
+@media(max-width:760px){
+  #app .camera-panel{padding:13px!important;border-radius:19px!important}
+  #app .camera-panel>.panel-head{margin-bottom:13px!important}
+  #app .camera-stage{aspect-ratio:4/3;border-radius:16px!important}
+  #app .camera-stage::after{inset:8px;border-radius:10px}
+  #app .camera-stage-hud{padding:14px;font-size:7px;letter-spacing:.12em}
+  #app .liveness-challenge{padding:14px!important;border-radius:14px!important}
+  #app .camera-controls{grid-template-columns:1fr;gap:9px}
+  #app .camera-controls .scan-status,#app .camera-controls .liveness-status,#app #enableCamera{grid-column:1;grid-row:auto}
+  #app #enableCamera{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .camera-stage canvas{transition:none!important}
+  #app .camera-stage.has-detected-face .camera-hud-signal i{animation:none!important}
+}
