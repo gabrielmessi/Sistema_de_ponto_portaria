@@ -1033,3 +1033,91 @@ body:has(#app:not(.hidden)){background:#E1F2FA!important}
 #app .camera-stage-hud{color:rgba(157,202,218,.52)!important}
 #app .camera-hud-mark{border-color:#6eaec2!important;box-shadow:0 0 8px rgba(93,174,199,.20)!important}
 #app .camera-hud-signal i{background:#72b9aa!important;box-shadow:0 0 7px rgba(114,185,170,.30)!important}
+
+
+/* PORTARIA MOBILE · câmera em tela cheia e conferência manual em tela própria.
+   Apenas apresentação/navegação; reconhecimento, PAD e registro permanecem inalterados. */
+@media(max-width:760px){
+  #app.mobile-camera-mode,
+  #app.mobile-manual-mode{
+    position:fixed!important;inset:0!important;z-index:30!important;
+    width:100vw!important;height:100dvh!important;min-height:100dvh!important;
+    margin:0!important;padding:0!important;overflow:hidden!important;
+    background:#02070d!important;
+  }
+  #app.mobile-camera-mode>.topbar,
+  #app.mobile-camera-mode>.network-line,
+  #app.mobile-camera-mode>#offlineReview,
+  #app.mobile-camera-mode>.location-panel,
+  #app.mobile-camera-mode>.welcome,
+  #app.mobile-camera-mode>.app-footer,
+  #app.mobile-camera-mode .side-column,
+  #app.mobile-manual-mode>.topbar,
+  #app.mobile-manual-mode>.network-line,
+  #app.mobile-manual-mode>#offlineReview,
+  #app.mobile-manual-mode>.location-panel,
+  #app.mobile-manual-mode>.welcome,
+  #app.mobile-manual-mode>.app-footer,
+  #app.mobile-manual-mode .side-column,
+  #app.mobile-manual-mode .camera-panel{display:none!important}
+  #app.mobile-camera-mode>.layout,
+  #app.mobile-manual-mode>.layout{
+    display:block!important;width:100%!important;height:100%!important;
+    margin:0!important;padding:0!important;
+  }
+  #app.mobile-camera-mode .main-column,
+  #app.mobile-manual-mode .main-column{width:100%!important;height:100%!important;margin:0!important;padding:0!important}
+  #app.mobile-camera-mode .camera-panel{
+    display:flex!important;position:fixed!important;inset:0!important;
+    width:100vw!important;height:100dvh!important;min-height:100dvh!important;
+    flex-direction:column!important;gap:0!important;
+    margin:0!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+    background:#02070d!important;
+  }
+  #app.mobile-camera-mode .camera-panel>.panel-head{display:none!important}
+  #app.mobile-camera-mode .camera-stage{
+    flex:1 1 auto!important;min-height:0!important;height:auto!important;
+    width:100%!important;aspect-ratio:auto!important;
+    border:0!important;border-radius:0!important;
+    box-shadow:none!important;
+  }
+  #app.mobile-camera-mode .camera-stage::after{inset:12px!important}
+  #app.mobile-camera-mode .camera-stage-hud{padding:calc(env(safe-area-inset-top) + 17px) 17px 16px!important}
+  #app.mobile-camera-mode .liveness-challenge{
+    flex:0 0 auto!important;margin:0 12px 8px!important;
+    border-radius:14px!important;padding:12px 14px!important;
+    background:rgba(8,20,31,.96)!important;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  }
+  #app.mobile-camera-mode .camera-controls{
+    flex:0 0 auto!important;margin:0!important;padding:4px 14px 12px!important;
+    background:#02070d!important;
+  }
+  #app.mobile-camera-mode .camera-controls .scan-status,
+  #app.mobile-camera-mode .camera-controls .liveness-status{font-size:10px!important}
+  #app.mobile-camera-mode #enableCamera{display:none!important}
+  #app.mobile-manual-mode .fallback-panel{
+    display:block!important;position:fixed!important;inset:0!important;
+    width:100vw!important;height:100dvh!important;min-height:100dvh!important;
+    overflow-y:auto!important;margin:0!important;
+    padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 24px)!important;
+    border:0!important;border-radius:0!important;
+    background:radial-gradient(ellipse at 50% 0%,rgba(15,62,83,.42),transparent 55%),#050d16!important;
+    box-shadow:none!important;
+    display:flex!important;flex-direction:column!important;justify-content:center!important;
+  }
+  #app.mobile-manual-mode .fallback-panel>.panel-head{margin-bottom:28px!important}
+  #app.mobile-manual-mode .fallback-panel .panel-head h2{font-size:clamp(25px,7vw,32px)!important;color:#edf7fc!important}
+  #app.mobile-manual-mode .fallback-panel .panel-head p{font-size:13px!important;color:#a4bac8!important;line-height:1.65!important}
+  #app.mobile-manual-mode .fallback-panel label{color:#d7e8ef!important;font-size:12px!important}
+  #app.mobile-manual-mode .fallback-panel select{min-height:54px!important;background:#0b1b29!important;border-color:rgba(113,178,202,.3)!important;color:#f0f8fb!important}
+  #app.mobile-manual-mode .fallback-panel .confirm{background:rgba(13,34,48,.78)!important;border-color:rgba(113,178,202,.22)!important;padding:17px!important}
+  #app.mobile-manual-mode .fallback-panel .confirm small{color:#9bb1bf!important}
+  #app.mobile-manual-mode .fallback-panel .primary{min-height:54px!important;justify-content:center!important}
+  #app.mobile-manual-mode .fallback-back{
+    width:100%;min-height:48px;margin-top:12px;padding:12px;
+    border:1px solid rgba(113,178,202,.25);border-radius:11px;
+    background:rgba(12,29,42,.72);color:#c2d9e3;font-weight:700;
+  }
+}
