@@ -6,7 +6,8 @@ Aplicação independente do painel administrativo, conectada ao mesmo projeto Su
 - O responsável entra com uma conta autorizada em public.portaria_users.
 - O terminal identifica um rosto por vez e compara com os três modelos faciais cadastrados.
 - Cada colaborador pode registrar quatro etapas em sequência: entrada, saída para almoço, retorno do almoço e saída do trabalho.
-- O terminal respeita o intervalo mínimo de uma hora entre marcações.
+- O terminal respeita o intervalo mínimo de cinco minutos entre marcações, conforme a regra ativa no JavaScript e no PostgreSQL.
+- Toda marcação automática exige localização GPS com precisão de até 150 metros; se a localização estiver ausente ou fora desse limite, a marcação automática não é aceita.
 - Se a identificação não for conclusiva, o responsável pode confirmar presencialmente a identidade.
 - A atividade é sincronizada com o painel administrativo em tempo real quando há conexão.
 
