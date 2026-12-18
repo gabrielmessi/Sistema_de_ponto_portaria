@@ -171,7 +171,7 @@ function drawLivenessLandmarks(result,observer){
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LEFT_EYEBROW,width,height,"rgba(105,184,207,"+(.10*ease)+")",.50);
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_RIGHT_EYEBROW,width,height,"rgba(113,211,240,"+(.16*ease)+")",.58);
  drawFaceMeshConnections(ctx,points,lm?.FACE_LANDMARKS_LIPS,width,height,"rgba(150,210,226,"+(.23*ease)+")",.56);
- drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(124,190,211,"+(.08*ease)+")",.48);
+ drawFaceMeshLine(ctx,points,[168,6,197,195,5,4,1,19,94,2,164],width,height,"rgba(164,231,247,"+(.28*ease)+")",.82);
  ctx.shadowColor="rgba(69,171,199,.14)";ctx.shadowBlur=7;
  ctx.beginPath();contour.forEach((p,i)=>{const x=p.x*width,y=p.y*height;if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
  ctx.closePath();ctx.strokeStyle="rgba(139,207,225,"+(.17*ease)+")";ctx.lineWidth=.62;ctx.stroke();ctx.shadowBlur=0;
