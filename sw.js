@@ -1,5 +1,5 @@
-const CACHE_NAME = "portaria-20261218-mobile-kiosk-1";
-const APP_FILES=["./","./index.html","./style.css?v=20261218-mobile-kiosk-1","./script.js?v=20261218-mobile-kiosk-1","./manifest.webmanifest"];
+const CACHE_NAME = "portaria-20261218-mobile-kiosk-2";
+const APP_FILES=["./","./index.html","./style.css?v=20261218-mobile-kiosk-2","./script.js?v=20261218-mobile-kiosk-2","./manifest.webmanifest"];
 const EXTERNAL_FILES=[
 "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1",
 "https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.js",
