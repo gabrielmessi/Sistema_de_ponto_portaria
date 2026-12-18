@@ -19,7 +19,7 @@ async function initPadObserver(){
   setPadObserverStatus("Preparando validação facial…");
   /* Carregamento em sequência (não em paralelo) para reduzir o pico de memória no Safari/iPad */
   const {FaceLandmarker,FilesetResolver}=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
-  const {PadEngine}=await import(LIVENESS_ORIGIN+"/pad-engine.js?v=20261217-3");
+  const {PadEngine}=await import(LIVENESS_ORIGIN+"/pad-engine.js?v=20261217-4");
   const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
   const options={baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1,outputFaceBlendshapes:true,outputFacialTransformationMatrixes:true};
   landmarker=await FaceLandmarker.createFromOptions(vision,options);
