@@ -93,44 +93,36 @@ function drawLivenessLandmarks(result){
  const points=result.faceLandmarks?.[0],stage=canvas.closest(".camera-stage");
  if(!points){stage?.classList.remove("has-detected-face");return;}
  stage?.classList.add("has-detected-face");
- // Renderização exclusivamente visual: amostragem esparsa para uma malha leve e delicada.
- const center=points.reduce((a,p)=>({x:a.x+p.x/points.length,y:a.y+p.y/points.length,z:a.z+(p.z||0)/points.length}),{x:0,y:0,z:0});
- const stride=points.length>120?4:2,projected=[];
- for(let i=0;i<points.length;i+=stride){
-  const p=points[i],depth=Math.max(-.08,Math.min(.08,-(p.z||0)*.45)),scale=1+depth;
-  projected.push({x:(center.x+(p.x-center.x)*scale)*width,y:(center.y+(p.y-center.y)*scale)*height,z:p.z||0});
- }
- if(projected.length<8)return;
+ if(points.length<150)return;
+ const xy=i=>({x:points[i].x*width,y:points[i].y*height,z:points[i].z||0});
+ const outline=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+ const contour=outline.map(xy);
  let minX=width,maxX=0,minY=height,maxY=0;
- for(const p of projected){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
+ for(const p of contour){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);}
  const faceW=maxX-minX,faceH=maxY-minY;if(faceW<8||faceH<8)return;
  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";
- // Linhas finas e poucas conexões, com opacidade baixa e brilho contido.
- ctx.shadowColor="rgba(104,220,244,.24)";ctx.shadowBlur=1.5;
- for(let i=0;i<projected.length;i++){
-  const a=projected[i],nearest=[];
-  for(let j=i+1;j<projected.length;j++){
-   const b=projected[j],dx=(a.x-b.x)/width,dy=(a.y-b.y)/height,d=dx*dx+dy*dy;
-   if(d<.00135)nearest.push({j,d});
-  }
-  nearest.sort((a,b)=>a.d-b.d);
-  for(const n of nearest.slice(0,2)){
-   const b=projected[n.j],depth=Math.max(0,Math.min(1,.5-(a.z+b.z)*1.5));
-   ctx.strokeStyle="rgba(115,218,239,"+(.13+depth*.13)+")";
-   ctx.lineWidth=.48;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
-  }
+ const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+ const halo=ctx.createRadialGradient(cx,cy-faceH*.08,faceW*.04,cx,cy,faceW*.72);
+ halo.addColorStop(0,"rgba(50,177,213,.16)");halo.addColorStop(.62,"rgba(18,103,145,.075)");halo.addColorStop(1,"rgba(2,12,24,0)");
+ ctx.fillStyle=halo;ctx.beginPath();contour.forEach((p,i)=>{if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.closePath();ctx.fill();
+ ctx.strokeStyle="rgba(116,225,246,.58)";ctx.lineWidth=1.05;ctx.shadowColor="rgba(76,207,239,.26)";ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0;
+ // Malha interna esparsa; o relevo tonal usa apenas a profundidade já fornecida pelos landmarks.
+ const stride=5,sampled=[];
+ for(let i=0;i<points.length;i+=stride){const p=xy(i);sampled.push({...p,index:i});}
+ for(let i=0;i<sampled.length;i++){
+  const a=sampled[i],near=[];
+  for(let k=i+1;k<sampled.length;k++){const b=sampled[k],dx=(a.x-b.x)/width,dy=(a.y-b.y)/height,d=dx*dx+dy*dy;if(d<.00072)near.push({k,d});}
+  near.sort((u,v)=>u.d-v.d);
+  for(const n of near.slice(0,2)){const b=sampled[n.k],depth=Math.max(0,Math.min(1,.5-(a.z+b.z)*1.8));ctx.strokeStyle="rgba(112,216,240,"+(.075+depth*.09)+")";ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
  }
- // Poucos vértices pequenos, sem pontos brancos intensos.
- ctx.shadowBlur=2;
- for(const p of projected){
-  const alpha=Math.max(.28,Math.min(.52,.38-(p.z||0)*.7));
-  ctx.fillStyle="rgba(137,225,243,"+alpha+")";
-  ctx.beginPath();ctx.arc(p.x,p.y,.72,0,Math.PI*2);ctx.fill();
- }
- // Um traço de varredura muito sutil, sem faixa luminosa sobre o rosto.
- const phase=(performance.now()%3600)/3600,scanY=minY+phase*faceH;
- ctx.shadowBlur=0;ctx.strokeStyle="rgba(116,222,242,.16)";ctx.lineWidth=.65;
- ctx.beginPath();ctx.moveTo(minX+faceW*.12,scanY);ctx.lineTo(maxX-faceW*.12,scanY);ctx.stroke();
+ const drawPath=(ids,alpha,line)=>{ctx.beginPath();ids.forEach((id,k)=>{const p=xy(id);if(!k)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});ctx.strokeStyle="rgba(125,225,244,"+alpha+")";ctx.lineWidth=line;ctx.stroke();};
+ // Traços anatômicos leves para que a projeção continue parecendo uma pessoa.
+ drawPath([33,160,158,133,153,144,163,7],.56,.85);
+ drawPath([362,385,387,263,373,380,381,382],.56,.85);
+ drawPath([168,6,197,195,5,4,1,19,94,2,164],.42,.8);
+ drawPath([61,146,91,181,84,17,314,405,321,375,291],.5,.85);
+ drawPath([78,95,88,178,87,14,317,402,318,324,308],.36,.65);
+ for(const id of [10,152,1,33,263,61,291]){const p=xy(id);ctx.fillStyle="rgba(158,237,250,.62)";ctx.beginPath();ctx.arc(p.x,p.y,1.15,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
 function startPadObserverLoop(){
